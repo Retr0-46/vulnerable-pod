@@ -140,6 +140,159 @@ curl -F 'file=@example.txt' -F 'name=../outside.txt' \
 
 Ожидаемый результат для safe-версии — HTTP `400` и `invalid file name`.
 
+## Запуск в Kubernetes через WSL2 и kind
+
+Пример рассчитан на Ubuntu в WSL2 (`x86_64`) и Docker Desktop с включёнными
+`Use the WSL 2 based engine` и `Resources > WSL Integration > Ubuntu`.
+Все команды ниже выполняются в терминале Ubuntu. Сначала проверьте Docker:
+
+```bash
+docker version
+```
+
+Нужны `kubectl` и `kind`. Если `kubectl` ещё не установлен, используйте
+[официальную инструкцию Kubernetes](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/).
+Установка `kind` для Linux `amd64`:
+
+```bash
+curl -Lo kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
+chmod +x kind
+sudo install kind /usr/local/bin/kind
+rm kind
+kind version
+```
+
+Создайте кластер и проверьте подключение:
+
+```bash
+kind create cluster --name security-lab
+kubectl cluster-info --context kind-security-lab
+kubectl get nodes
+```
+
+Из корня проекта соберите образы, загрузите их в узлы kind и примените манифесты:
+
+```bash
+cd /mnt/c/Users/Retr046/Desktop/NCS/project
+docker build -t filebox:vuln ./demo-vuln
+docker build -t filebox:safe ./demo-safe
+kind load docker-image filebox:vuln filebox:safe --name security-lab
+kubectl apply -f k8s/namespace.yaml
+kubectl apply -f k8s/
+kubectl -n security-lab wait --for=condition=Ready pod --all --timeout=120s
+kubectl -n security-lab get pods,services
+```
+
+Манифесты используют `imagePullPolicy: Never`: если пропустить `kind load
+docker-image`, Pod не найдут локальные образы на узлах кластера. При повторной
+сборке образов с теми же тегами загрузите их снова и перезапустите Deployment.
+
+Откройте два отдельных терминала Ubuntu и оставьте следующие команды запущенными:
+
+```bash
+# Терминал 1: уязвимая версия
+kubectl -n security-lab port-forward service/demo-vuln 8081:8080
+```
+
+```bash
+# Терминал 2: безопасная версия
+kubectl -n security-lab port-forward service/demo-safe 8082:8080
+```
+
+В третьем терминале проверьте, какой сервис отвечает на каждом локальном порту:
+
+```bash
+curl http://127.0.0.1:8081/version  # filebox 0.1.0
+curl http://127.0.0.1:8082/version  # filebox 0.1.0-safe
+```
+
+Это ожидаемый результат. Оба контейнера слушают порт `8080` внутри своих Pod,
+но Service `demo-vuln` выбирает Pod с меткой `variant: vuln`, а Service
+`demo-safe` — с меткой `variant: safe`. Локальные порты `8081` и `8082`
+различают два подключения `port-forward`. Для отправки файла в нужную версию
+укажите соответствующий порт в URL `/upload`.
+
+Файлы размещаются в `emptyDir` и теряются при удалении Pod. Применение
+`k8s/network-policy.yaml` зависит от сетевого плагина кластера: само наличие
+объекта NetworkPolicy не гарантирует фильтрацию трафика.
+
+## Trivy Operator в kind
+
+Команды выполняются в Ubuntu/WSL2 из корня проекта после развёртывания обоих
+Deployment. Нужен Helm 3; установка описана в [официальной документации
+Helm](https://helm.sh/docs/intro/install/). Конфигурация лаборатории находится
+в `helm/trivy-values.yaml`. Она ограничивает работу оператора namespace
+`security-lab` и выбирает `rootfs`: в этом режиме Trivy находит зависимости
+в собранном Go-бинарнике ([описание сканирования Go в Trivy](https://trivy.dev/docs/latest/coverage/language/golang/)).
+В испробованном режиме `filesystem` отчёты
+создавались, но уязвимости `golang.org/x/text` в бинарнике не обнаруживались.
+
+```bash
+helm repo add aqua https://aquasecurity.github.io/helm-charts/
+helm repo update
+helm upgrade --install trivy-operator aqua/trivy-operator \
+  --version 0.39.0 \
+  --namespace trivy-system --create-namespace \
+  -f helm/trivy-values.yaml
+kubectl -n trivy-system rollout status deployment/trivy-operator
+```
+
+`runAsUser: 0` относится только к сканирующим Job: для `rootfs` им нужен
+доступ на чтение файлов контейнера. Основные Pod FileBox по-прежнему работают
+от UID `65532`. Дополнительный `emptyDir` монтируется в `/app/data`, потому
+что Dockerfile задаёт `TMPDIR=/app/data`: без доступного для записи каталога
+сканирование завершалось ошибкой `permission denied`.
+
+Первый запуск создаёт Job в `trivy-system`; init-контейнер каждого Job
+скачивает базу уязвимостей размером около 147 MiB. Пока Pod находится в
+`Init:1/2`, отсутствие `VulnerabilityReport` нормально. После завершения Job
+они удаляются, а отчёты остаются в `security-lab`:
+
+```bash
+kubectl -n trivy-system get jobs,pods
+kubectl -n security-lab get vulnerabilityreports \
+  -o custom-columns=NAME:.metadata.name,HIGH:.report.summary.highCount,UNKNOWN:.report.summary.unknownCount
+kubectl -n security-lab get vulnerabilityreports -o yaml
+```
+
+В проверенном запуске у `demo-vuln` было `HIGH=2`: это
+`CVE-2021-38561` и `CVE-2022-32149` для `golang.org/x/text v0.3.5`.
+Ещё две CVE этой зависимости получили в отчёте оператора серьёзность
+`UNKNOWN`. У `demo-safe` было `HIGH=0`. Числа зависят от состояния базы
+уязвимостей, поэтому для сравнения смотрите также `resource`, `installedVersion`
+и `vulnerabilityID` в YAML-отчёте.
+
+У режима `rootfs` есть ограничение: он сканирует весь файловый слой Job,
+включая скопированный туда бинарник самого Trivy. В проверенном запуске
+дополнительные находки `UNKNOWN` по `golang.org/x/net` и `stdlib` относились
+к этому сканеру (в отчёте фигурировал Go `1.27.4`), а не к FileBox,
+собранному Go `1.27.5`. Для независимой проверки именно образа можно запустить
+Trivy через Docker:
+
+```bash
+docker run --rm \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  mirror.gcr.io/aquasec/trivy:0.77.0 \
+  image --scanners vuln --list-all-pkgs \
+  --db-repository mirror.gcr.io/aquasec/trivy-db \
+  filebox:vuln
+```
+
+Если меняете Helm values после первого сканирования, обновите релиз,
+перезапустите только оператор и удалите старые отчёты ReplicaSet, чтобы он
+создал новые. Перезапуск Kubernetes и FileBox для этого не нужен:
+
+```bash
+helm upgrade trivy-operator aqua/trivy-operator \
+  --version 0.39.0 --namespace trivy-system \
+  -f helm/trivy-values.yaml
+kubectl -n trivy-system rollout restart deployment/trivy-operator
+kubectl -n trivy-system rollout status deployment/trivy-operator
+kubectl -n security-lab delete vulnerabilityreports \
+  -l trivy-operator.resource.kind=ReplicaSet
+kubectl -n trivy-system get jobs,pods
+```
+
 ## Проверка safe-версии
 
 ```bash
@@ -150,10 +303,8 @@ go vet ./...
 
 ## Следующие этапы
 
-1. Добавить Dockerfile для обеих версий.
-2. Собрать образы и развернуть два Deployment в kind/minikube.
-3. Установить Trivy Operator и сохранить отчёты.
-4. Установить Falco и зафиксировать контролируемое runtime-событие.
-5. Запустить Kubescape, Syft и Grype.
-6. Импортировать поддерживаемые отчёты в SecObserve.
-7. Выполнить redeploy safe-образа и сравнить результаты до/после.
+1. Сохранить итоговые Trivy-отчёты для обеих версий.
+2. Установить Falco и зафиксировать контролируемое runtime-событие.
+3. Запустить Kubescape, Syft и Grype.
+4. Импортировать поддерживаемые отчёты в SecObserve.
+5. Сравнить результаты сканирования уязвимой и безопасной версий.

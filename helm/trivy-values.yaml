@@ -1,0 +1,15 @@
+targetNamespaces: security-lab
+
+trivy:
+  command: rootfs
+
+trivyOperator:
+  scanJobPodTemplateContainerSecurityContext:
+    runAsUser: 0
+  scanJobCustomVolumes:
+    - name: scan-tmp
+      emptyDir:
+        sizeLimit: 256Mi
+  scanJobCustomVolumesMount:
+    - name: scan-tmp
+      mountPath: /app/data
