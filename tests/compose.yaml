@@ -1,0 +1,60 @@
+x-filebox: &filebox
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  demo-safe:
+    <<: *filebox
+    build:
+      context: ../demo-safe
+
+  demo-vuln:
+    <<: *filebox
+    build:
+      context: ../demo-vuln
+
+  safe-path-tests:
+    <<: *filebox
+    image: golang:1.27.5-alpine3.25
+    profiles: [unit]
+    network_mode: none
+    user: "65532:65532"
+    environment:
+      CGO_ENABLED: "0"
+      GOCACHE: /tmp/go-cache
+    tmpfs:
+      - /tmp:rw,exec,nosuid,nodev,mode=1777
+    volumes:
+      - ../demo-safe:/src:ro
+      - ./path_containment_test.go:/path_containment_test.go:ro
+    command:
+      - sh
+      - -ec
+      - |
+        mkdir /tmp/filebox
+        cp /src/go.mod /src/*.go /path_containment_test.go /tmp/filebox/
+        cd /tmp/filebox
+        exec go test -v -run '^TestSafePathContainment$$' .
+
+  tests:
+    image: python:3.12-slim
+    depends_on:
+      - demo-safe
+      - demo-vuln
+    user: "65532:65532"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - .:/tests:ro
+    working_dir: /tests
+    command: ["python", "-B", "-m", "unittest", "-v", "test_filebox"]
+
+networks:
+  default:
+    internal: true
