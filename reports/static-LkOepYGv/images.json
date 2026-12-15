@@ -1,0 +1,111 @@
+[
+    {
+        "Id": "sha256:16ca84092a8a9ee97daf6f729d13e16bdd6006c232e70be22626716b835fa57d",
+        "RepoTags": [
+            "filebox:vuln"
+        ],
+        "RepoDigests": [
+            "filebox@sha256:16ca84092a8a9ee97daf6f729d13e16bdd6006c232e70be22626716b835fa57d"
+        ],
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-12-11T07:43:52.454021904Z",
+        "Config": {
+            "User": "65532:65532",
+            "ExposedPorts": {
+                "8080/tcp": {}
+            },
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "TMPDIR=/app/data"
+            ],
+            "Entrypoint": [
+                "/app/filebox"
+            ],
+            "Volumes": {
+                "/app/data": {}
+            },
+            "WorkingDir": "/app"
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 9213490,
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:f06a042ab2cdded37f93960b6115f8f9353d0fdb3648c09731744a180e847cd7",
+                "sha256:5a180af5dbd10c4830715ccd3d70e90079f535add14b16c90ffdda6e3308c2e1",
+                "sha256:5f67152ec329fc3697c7e9145cb8bf811da3e572e3eef23732e2d8a597b0d6bd"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "2026-12-12T10:20:05.890755007Z"
+        },
+        "Descriptor": {
+            "mediaType": "application/vnd.oci.image.index.v1+json",
+            "digest": "sha256:16ca84092a8a9ee97daf6f729d13e16bdd6006c232e70be22626716b835fa57d",
+            "size": 855
+        },
+        "Identity": {
+            "Build": [
+                {
+                    "Ref": "dy9b5feasr070qd25qtxnvdb1",
+                    "CreatedAt": "2026-12-12T10:20:05.925635406Z"
+                }
+            ]
+        }
+    },
+    {
+        "Id": "sha256:13f0ded92d1e86b16989b7581d6c8bed9cd235ab4235484234b575179c4c7bcc",
+        "RepoTags": [
+            "filebox:safe"
+        ],
+        "RepoDigests": [
+            "filebox@sha256:13f0ded92d1e86b16989b7581d6c8bed9cd235ab4235484234b575179c4c7bcc"
+        ],
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-12-11T07:43:41.463282796Z",
+        "Config": {
+            "User": "65532:65532",
+            "ExposedPorts": {
+                "8080/tcp": {}
+            },
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "TMPDIR=/app/data"
+            ],
+            "Entrypoint": [
+                "/app/filebox"
+            ],
+            "Volumes": {
+                "/app/data": {}
+            },
+            "WorkingDir": "/app"
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 5259418,
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:f86f63a03b873445a0adb619b9a673066c6b910c34e39590bc8588b57a2da079",
+                "sha256:e3b80f50dff7d1eff7e349bf0079b443e6acaa36b85ec5ac241f5d8e69a79e5f"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "2026-12-12T10:20:09.016217791Z"
+        },
+        "Descriptor": {
+            "mediaType": "application/vnd.oci.image.index.v1+json",
+            "digest": "sha256:13f0ded92d1e86b16989b7581d6c8bed9cd235ab4235484234b575179c4c7bcc",
+            "size": 855
+        },
+        "Identity": {
+            "Build": [
+                {
+                    "Ref": "qt21eheldrj5928ijqaaojjrg",
+                    "CreatedAt": "2026-12-12T10:20:09.044787658Z"
+                }
+            ]
+        }
+    }
+]

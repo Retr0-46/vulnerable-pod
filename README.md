@@ -1,7 +1,7 @@
 # FileBox: container security lab
 
-Учебное HTTP-приложение на Go для демонстрации сканирования контейнеров и
-hardening Kubernetes-приложения.
+Учебное HTTP-приложение на Go для демонстрации сканирования контейнеров,
+hardening Kubernetes-приложения и обнаружения runtime-событий с Falco.
 
 В проекте две версии одного сервиса:
 
@@ -293,6 +293,161 @@ kubectl -n security-lab delete vulnerabilityreports \
 kubectl -n trivy-system get jobs,pods
 ```
 
+## Falco: обнаружение и сохранение runtime-событий
+
+Falco наблюдает за системными вызовами на узлах Kubernetes и формирует алерты
+при совпадении с правилами. В этой лаборатории проверено обнаружение запуска
+интерактивной оболочки в контейнере FileBox: правило `Terminal shell in container`
+с приоритетом `Notice`. Это контролируемое административное действие, отмеченное
+политикой наблюдения. Проверки Trivy и Falco дополняют друг друга: первая
+проверяет известные CVE компонентов и конфигурацию, вторая — поведение процессов
+во время выполнения.
+
+### Установка и проверка
+
+Команды выполняются в Ubuntu/WSL2 для существующего кластера `kind-security-lab`.
+Используется Helm chart `9.2.2` с Falco `0.45.2` и драйвером `modern_ebpf`.
+Драйвер требует поддержки BPF ring buffer и BTF ядром Linux на узле; успешная
+установка Helm-релиза должна быть дополнена проверкой готовности Pod и получением
+тестового алерта. Совместимость зависит от ядра и конфигурации окружения.
+Справка: [установка через Helm](https://falco.org/docs/setup/kubernetes/),
+[требования modern eBPF](https://falco.org/docs/concepts/event-sources/kernel/#requirements).
+
+```bash
+helm repo add falcosecurity https://falcosecurity.github.io/charts
+helm repo update falcosecurity
+
+helm --kube-context kind-security-lab upgrade --install falco falcosecurity/falco \
+  --version 9.2.2 \
+  --namespace falco --create-namespace \
+  --set driver.kind=modern_ebpf \
+  --set tty=true \
+  --set falco.json_output=true \
+  --set falco.buffered_outputs=false \
+  --wait --timeout 10m
+
+kubectl --context kind-security-lab -n falco \
+  rollout status daemonset/falco --timeout=180s
+kubectl --context kind-security-lab -n falco get pods -o wide
+kubectl --context kind-security-lab -n falco \
+  logs daemonset/falco -c falco --tail=50
+```
+
+Chart разворачивает Falco как DaemonSet на узлах кластера. Дождитесь успешного
+rollout и готовности всех контейнеров Pod. JSON-вывод включён для сохранения
+событий и дальнейшего анализа.
+
+### Запись логов — терминал 1
+
+Начните запись до вызова тестового события:
+
+```bash
+cd /mnt/c/Users/Retr046/Desktop/NCS/project
+mkdir -p reports
+falco_dir=$(mktemp -d "$PWD/reports/falco-XXXXXXXX")
+printf 'Папка записи: %s\n' "$falco_dir"
+
+kubectl --context kind-security-lab -n falco \
+  logs -f -l app.kubernetes.io/name=falco -c falco \
+  --since=30s --tail=-1 --max-log-requests=10 \
+  | tee "$falco_dir/falco.log"
+```
+
+`tee` одновременно показывает вывод и сохраняет его в `falco.log`. Селектор
+выбирает Falco Pod на всех узлах; лимит одновременных запросов здесь рассчитан
+на лабораторный кластер до 10 узлов. Для каждой записи создаётся отдельная папка.
+Оставьте команду работающей; переменная `falco_dir` понадобится после остановки
+записи в этом же терминале.
+
+### Вызов контролируемого события — терминал 2
+
+Откройте оболочку в работающем контейнере `demo-vuln`:
+
+```bash
+kubectl --context kind-security-lab -n security-lab \
+  exec -it deployment/demo-vuln -c filebox -- /bin/sh
+```
+
+Внутри контейнера выполните:
+
+```sh
+id
+exit
+```
+
+Правило срабатывает на запуск оболочки с подключённым терминалом, поэтому
+флаг `-t` важен. Команда `id` показывает пользователя процесса. В `demo-vuln`
+на основе Alpine есть `/bin/sh`; в safe-образе на основе `scratch` оболочки нет.
+Определение правила доступно в
+[стандартном наборе Falco](https://github.com/falcosecurity/rules/blob/main/rules/falco_rules.yaml).
+
+### Сохранение и просмотр алерта — терминал 1
+
+Дождитесь строки с `Terminal shell in container`, затем остановите запись через
+`Ctrl+C`. Это завершает чтение логов; Falco продолжает работать в кластере.
+Выделите алерты этого правила в отдельный JSONL-файл:
+
+```bash
+grep -E '^[[:space:]]*\{.*"rule"[[:space:]]*:[[:space:]]*"Terminal shell in container"' \
+  "$falco_dir/falco.log" \
+  > "$falco_dir/falco-alerts.jsonl"
+
+wc -l "$falco_dir/falco-alerts.jsonl"
+python3 -m json.tool --json-lines "$falco_dir/falco-alerts.jsonl"
+
+explorer.exe "$(wslpath -w "$falco_dir")"
+```
+
+`falco.log` содержит весь записанный вывод, а `falco-alerts.jsonl` — отобранные
+JSON-алерты, по одному на строку. В Проводнике откроется папка записи внутри
+`C:\Users\Retr046\Desktop\NCS\project\reports`.
+
+### Зафиксированный результат
+
+15 декабря 2026 года сохранён один алерт. Артефакты:
+[исходный лог](reports/falco-1nAgR5at/falco.log) и
+[алерт в JSONL](reports/falco-1nAgR5at/falco-alerts.jsonl).
+
+| Поле | Значение в сохранённом событии | Значение для анализа |
+|---|---|---|
+| `time` | `2026-12-15T17:34:01.616491058Z` | Время события в UTC (20:34:01 МСК) |
+| `rule` | `Terminal shell in container` | Сработавшее правило |
+| `priority` | `Notice` | Приоритет алерта Falco |
+| `source` | `syscall` | Событие получено из системных вызовов |
+| `output_fields.evt.type` | `execve` | Запуск процесса |
+| `output_fields.proc.cmdline` | `sh` | Командная строка процесса |
+| `output_fields.proc.exepath` | `/bin/busybox` | Исполняемый файл оболочки в Alpine |
+| `output_fields.proc.tty` | `34816` | Подключён терминал |
+| `output_fields.user.uid` | `65532` | Процесс работает от пользователя приложения |
+| `output_fields.k8s.ns.name` | `security-lab` | Namespace приложения |
+| `output_fields.k8s.pod.name` | `demo-vuln-89ff797c7-8wmfb` | Pod, в котором запущена оболочка |
+| `output_fields.container.id` | `171ca4100951` | Идентификатор контейнера |
+
+Событие подтверждает обнаружение интерактивного запуска `sh` в контейнере
+FileBox. Приоритет `Notice` относится к правилу Falco; CVSS/CVE оцениваются
+отдельно в отчётах Trivy. Само открытие оболочки разрешённым оператором
+не является доказательством компрометации. Falco в этой конфигурации формирует
+уведомление и автоматически не блокирует процесс.
+
+### Если алерт не появился
+
+Проверьте готовность Falco и приложения, затем логи и события установки:
+
+```bash
+kubectl --context kind-security-lab -n security-lab get pods
+kubectl --context kind-security-lab -n falco get pods -o wide
+kubectl --context kind-security-lab -n falco \
+  logs -l app.kubernetes.io/name=falco -c falco --tail=100
+kubectl --context kind-security-lab -n falco get events --sort-by=.lastTimestamp
+```
+
+Проверьте, что запись логов началась до `kubectl exec -it` и в Helm включён
+`falco.json_output=true`. У правила приоритет `Notice`: фильтр только по
+`Warning` исключит его из вывода. Метаданные Kubernetes зависят от работы
+коллектора; в сохранённом алерте namespace, Pod и контейнер определены.
+Алерты Falco читаются из логов контейнера `falco`; `kubectl get events`
+показывает события Kubernetes и помогает диагностировать запуск Pod.
+
 ## Проверка safe-версии
 
 ```bash
@@ -307,8 +462,11 @@ go vet ./...
 
 ## Следующие этапы
 
-1. Сохранить итоговые Trivy-отчёты для обеих версий.
-2. Установить Falco и зафиксировать контролируемое runtime-событие.
-3. Запустить Kubescape, Syft и Grype.
-4. Импортировать поддерживаемые отчёты в SecObserve.
-5. Сравнить результаты сканирования уязвимой и безопасной версий.
+Trivy-отчёты обеих версий сохранены в [safe](reports/trivy-safe.yaml) и
+[vuln](reports/trivy-vuln.yaml). Falco установлен, контролируемое runtime-событие
+получено и сохранено в [JSONL](reports/falco-1nAgR5at/falco-alerts.jsonl).
+
+1. Запустить Kubescape, Syft и Grype.
+2. Импортировать поддерживаемые отчёты в SecObserve.
+3. Оформить сравнение результатов уязвимой и безопасной версий и анализ
+   зафиксированного runtime-события.

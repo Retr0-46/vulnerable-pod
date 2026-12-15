@@ -1,0 +1,14 @@
+NAME               INSTALLED  FIXED IN  TYPE       VULNERABILITY        SEVERITY  EPSS         RISK   
+golang.org/x/text  v0.3.5     0.3.8     go-module  GHSA-69ch-w2m2-3vjp  High      2.0% (81st)  1.5    
+golang.org/x/text  v0.3.5     0.3.7     go-module  GHSA-ppp9-7jff-5vj2  High      1.5% (75th)  1.1    
+golang.org/x/text  v0.3.5     0.39.0    go-module  GO-2026-5970         High      0.5% (42nd)  0.4    
+golang.org/x/text  v0.3.5     0.41.0    go-module  GO-2026-6629         High      0.5% (42nd)  0.3    
+busybox            1.38.0-r9            apk        CVE-2026-38754       High      0.2% (15th)  0.2    
+busybox-binsh      1.38.0-r9            apk        CVE-2026-38754       High      0.2% (15th)  0.2    
+ssl_client         1.38.0-r9            apk        CVE-2026-38754       High      0.2% (15th)  0.2    
+busybox            1.38.0-r9            apk        CVE-2026-38755       High      0.2% (11th)  0.1    
+busybox-binsh      1.38.0-r9            apk        CVE-2026-38755       High      0.2% (11th)  0.1    
+ssl_client         1.38.0-r9            apk        CVE-2026-38755       High      0.2% (11th)  0.1    
+busybox            1.38.0-r9            apk        CVE-2026-38753       High      0.1% (3rd)   < 0.1  
+busybox-binsh      1.38.0-r9            apk        CVE-2026-38753       High      0.1% (3rd)   < 0.1  
+ssl_client         1.38.0-r9            apk        CVE-2026-38753       High      0.1% (3rd)   < 0.1

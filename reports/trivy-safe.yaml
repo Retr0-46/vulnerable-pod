@@ -1,0 +1,149 @@
+apiVersion: aquasecurity.github.io/v1alpha1
+kind: VulnerabilityReport
+metadata:
+  annotations:
+    trivy-operator.aquasecurity.github.io/report-ttl: 24h0m0s
+  creationTimestamp: "2026-12-15T15:53:33Z"
+  generation: 1
+  labels:
+    app.kubernetes.io/managed-by: trivy-operator
+    resource-spec-hash: 558b9c5fb
+    trivy-operator.container.name: filebox
+    trivy-operator.resource.kind: ReplicaSet
+    trivy-operator.resource.name: demo-safe-858f9db8b9
+    trivy-operator.resource.namespace: security-lab
+  name: replicaset-demo-safe-858f9db8b9-filebox
+  namespace: security-lab
+  ownerReferences:
+  - apiVersion: apps/v1
+    blockOwnerDeletion: false
+    controller: true
+    kind: ReplicaSet
+    name: demo-safe-858f9db8b9
+    uid: 3a6c9ccc-f7d2-4dbd-bba9-a55b82b8b508
+  resourceVersion: "52790"
+  uid: bd227b4f-7dc2-4fd7-a03f-f744dd1ea928
+report:
+  artifact:
+    repository: library/filebox
+    tag: safe
+  os:
+    family: ""
+  registry:
+    server: index.docker.io
+  scanner:
+    name: Trivy
+    vendor: Aqua Security
+    version: 0.77.0
+  summary:
+    criticalCount: 0
+    highCount: 0
+    lowCount: 0
+    mediumCount: 0
+    noneCount: 0
+    unknownCount: 8
+  updateTimestamp: "2026-12-15T15:53:33Z"
+  vulnerabilities:
+  - fixedVersion: 0.64.0
+    installedVersion: v0.62.0
+    lastModifiedDate: "2026-12-10T22:21:08Z"
+    links: []
+    packagePURL: pkg:golang/golang.org/x/net@v0.62.0
+    primaryLink: https://avd.aquasec.com/nvd/cve-2026-97044
+    publishedDate: "2026-12-10T22:21:08Z"
+    resource: golang.org/x/net
+    severity: UNKNOWN
+    target: ""
+    title: Conversion of Unicode hostnames to ASCII did not limit the maximum siz
+      ...
+    vulnerabilityID: CVE-2026-97044
+  - fixedVersion: 0.64.0
+    installedVersion: v0.62.0
+    lastModifiedDate: "2026-12-10T22:21:08Z"
+    links: []
+    packagePURL: pkg:golang/golang.org/x/net@v0.62.0
+    primaryLink: https://avd.aquasec.com/nvd/cve-2026-97047
+    publishedDate: "2026-12-10T22:21:08Z"
+    resource: golang.org/x/net
+    severity: UNKNOWN
+    target: ""
+    title: A malicious backend returning a very large number of trailers could ca
+      ...
+    vulnerabilityID: CVE-2026-97047
+  - fixedVersion: 1.26.12, 1.27.5
+    installedVersion: v1.27.4
+    lastModifiedDate: "2026-12-10T22:21:08Z"
+    links: []
+    packagePURL: pkg:golang/stdlib@v1.27.4
+    primaryLink: https://avd.aquasec.com/nvd/cve-2026-97044
+    publishedDate: "2026-12-10T22:21:08Z"
+    resource: stdlib
+    severity: UNKNOWN
+    target: ""
+    title: Conversion of Unicode hostnames to ASCII did not limit the maximum siz
+      ...
+    vulnerabilityID: CVE-2026-97044
+  - fixedVersion: 1.26.12, 1.27.5
+    installedVersion: v1.27.4
+    lastModifiedDate: "2026-12-10T22:21:08Z"
+    links: []
+    packagePURL: pkg:golang/stdlib@v1.27.4
+    primaryLink: https://avd.aquasec.com/nvd/cve-2026-97047
+    publishedDate: "2026-12-10T22:21:08Z"
+    resource: stdlib
+    severity: UNKNOWN
+    target: ""
+    title: A malicious backend returning a very large number of trailers could ca
+      ...
+    vulnerabilityID: CVE-2026-97047
+  - fixedVersion: 1.26.12, 1.27.5
+    installedVersion: v1.27.4
+    lastModifiedDate: "2026-12-10T22:21:08Z"
+    links: []
+    packagePURL: pkg:golang/stdlib@v1.27.4
+    primaryLink: https://avd.aquasec.com/nvd/cve-2026-97048
+    publishedDate: "2026-12-10T22:21:08Z"
+    resource: stdlib
+    severity: UNKNOWN
+    target: ""
+    title: A maliciously-crafted Content-Type or Content-Disposition header could
+      ...
+    vulnerabilityID: CVE-2026-97048
+  - fixedVersion: 1.26.12, 1.27.5
+    installedVersion: v1.27.4
+    lastModifiedDate: "2026-12-10T22:21:08Z"
+    links: []
+    packagePURL: pkg:golang/stdlib@v1.27.4
+    primaryLink: https://avd.aquasec.com/nvd/cve-2026-97049
+    publishedDate: "2026-12-10T22:21:08Z"
+    resource: stdlib
+    severity: UNKNOWN
+    target: ""
+    title: A Content-Disposition header containing a small field and/or file name
+      ...
+    vulnerabilityID: CVE-2026-97049
+  - fixedVersion: 1.27.5
+    installedVersion: v1.27.4
+    lastModifiedDate: "2026-12-11T23:17:56Z"
+    links: []
+    packagePURL: pkg:golang/stdlib@v1.27.4
+    primaryLink: https://avd.aquasec.com/nvd/cve-2026-97050
+    publishedDate: "2026-12-10T22:21:08Z"
+    resource: stdlib
+    severity: UNKNOWN
+    target: ""
+    title: When using the ReportErrorsWithLegacySemantics(true) option (always se
+      ...
+    vulnerabilityID: CVE-2026-97050
+  - fixedVersion: 1.26.12, 1.27.5
+    installedVersion: v1.27.4
+    lastModifiedDate: "2026-12-10T22:21:08Z"
+    links: []
+    packagePURL: pkg:golang/stdlib@v1.27.4
+    primaryLink: https://avd.aquasec.com/nvd/cve-2026-97053
+    publishedDate: "2026-12-10T22:21:08Z"
+    resource: stdlib
+    severity: UNKNOWN
+    target: ""
+    title: Under certain circumstances, an HTTPS proxy could observe the content  ...
+    vulnerabilityID: CVE-2026-97053
