@@ -1,0 +1,230 @@
+apiVersion: v1
+items:
+- apiVersion: aquasecurity.github.io/v1alpha1
+  kind: ConfigAuditReport
+  metadata:
+    annotations:
+      trivy-operator.aquasecurity.github.io/report-ttl: 24h0m0s
+    creationTimestamp: "2026-12-17T07:32:35Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: trivy-operator
+      plugin-config-hash: 9f85fb657
+      resource-spec-hash: 8c76d8754
+      trivy-operator.resource.kind: NetworkPolicy
+      trivy-operator.resource.name: filebox
+      trivy-operator.resource.namespace: security-lab
+    name: networkpolicy-filebox
+    namespace: security-lab
+    ownerReferences:
+    - apiVersion: networking.k8s.io/v1
+      blockOwnerDeletion: false
+      controller: true
+      kind: NetworkPolicy
+      name: filebox
+      uid: c273473f-9fa1-469c-92e8-5192d97a9d5f
+    resourceVersion: "1265"
+    uid: 754f1794-555e-470c-8e1c-e846b59bc36c
+  report:
+    checks: []
+    scanner:
+      name: Trivy
+      vendor: Aqua Security
+      version: 0.37.0
+    summary:
+      criticalCount: 0
+      highCount: 0
+      lowCount: 0
+      mediumCount: 0
+    updateTimestamp: "2026-12-17T07:32:35Z"
+- apiVersion: aquasecurity.github.io/v1alpha1
+  kind: ConfigAuditReport
+  metadata:
+    annotations:
+      trivy-operator.aquasecurity.github.io/report-ttl: 24h0m0s
+    creationTimestamp: "2026-12-17T07:32:36Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: trivy-operator
+      plugin-config-hash: 9f85fb657
+      resource-spec-hash: 56686fb5c9
+      trivy-operator.resource.kind: ReplicaSet
+      trivy-operator.resource.name: demo-safe-77d848b5d4
+      trivy-operator.resource.namespace: security-lab
+    name: replicaset-demo-safe-77d848b5d4
+    namespace: security-lab
+    ownerReferences:
+    - apiVersion: apps/v1
+      blockOwnerDeletion: false
+      controller: true
+      kind: ReplicaSet
+      name: demo-safe-77d848b5d4
+      uid: 0253e023-6ea3-40cd-b093-e6bc642644d8
+    resourceVersion: "1266"
+    uid: e40cc461-07c4-4e57-ad0c-df8bf1b5101a
+  report:
+    checks: []
+    scanner:
+      name: Trivy
+      vendor: Aqua Security
+      version: 0.37.0
+    summary:
+      criticalCount: 0
+      highCount: 0
+      lowCount: 0
+      mediumCount: 0
+    updateTimestamp: "2026-12-17T07:32:36Z"
+- apiVersion: aquasecurity.github.io/v1alpha1
+  kind: ConfigAuditReport
+  metadata:
+    annotations:
+      trivy-operator.aquasecurity.github.io/report-ttl: 24h0m0s
+    creationTimestamp: "2026-12-17T07:32:36Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: trivy-operator
+      plugin-config-hash: 9f85fb657
+      resource-spec-hash: 7dd9858ff8
+      trivy-operator.resource.kind: ReplicaSet
+      trivy-operator.resource.name: demo-vuln-89ff797c7
+      trivy-operator.resource.namespace: security-lab
+    name: replicaset-demo-vuln-89ff797c7
+    namespace: security-lab
+    ownerReferences:
+    - apiVersion: apps/v1
+      blockOwnerDeletion: false
+      controller: true
+      kind: ReplicaSet
+      name: demo-vuln-89ff797c7
+      uid: 1956b2b2-ba04-4e9d-93fc-0e6cfb651332
+    resourceVersion: "1270"
+    uid: c15303f9-acdf-4f4d-87a5-67f1a6eac159
+  report:
+    checks:
+    - category: Kubernetes Security Check
+      checkID: AVD-KSV-0016
+      description: When containers have memory requests specified, the scheduler can
+        make better decisions about which nodes to place pods on, and how to deal
+        with resource contention.
+      messages:
+      - Container 'filebox' of ReplicaSet 'demo-vuln-89ff797c7' should set 'resources.requests.memory'
+      remediation: Set 'containers[].resources.requests.memory'.
+      severity: LOW
+      success: false
+      title: Memory requests not specified
+    - category: Kubernetes Security Check
+      checkID: AVD-KSV-0018
+      description: Enforcing memory limits prevents DoS via resource exhaustion.
+      messages:
+      - Container 'filebox' of ReplicaSet 'demo-vuln-89ff797c7' should set 'resources.limits.memory'
+      remediation: Set a limit value under 'containers[].resources.limits.memory'.
+      severity: LOW
+      success: false
+      title: Memory not limited
+    - category: Kubernetes Security Check
+      checkID: AVD-KSV-0011
+      description: Enforcing CPU limits prevents DoS via resource exhaustion.
+      messages:
+      - Container 'filebox' of ReplicaSet 'demo-vuln-89ff797c7' should set 'resources.limits.cpu'
+      remediation: Set a limit value under 'containers[].resources.limits.cpu'.
+      severity: LOW
+      success: false
+      title: CPU not limited
+    - category: Kubernetes Security Check
+      checkID: AVD-KSV-0015
+      description: When containers have resource requests specified, the scheduler
+        can make better decisions about which nodes to place pods on, and how to deal
+        with resource contention.
+      messages:
+      - Container 'filebox' of ReplicaSet 'demo-vuln-89ff797c7' should set 'resources.requests.cpu'
+      remediation: Set 'containers[].resources.requests.cpu'.
+      severity: LOW
+      success: false
+      title: CPU requests not specified
+    scanner:
+      name: Trivy
+      vendor: Aqua Security
+      version: 0.37.0
+    summary:
+      criticalCount: 0
+      highCount: 0
+      lowCount: 4
+      mediumCount: 0
+    updateTimestamp: "2026-12-17T07:32:36Z"
+- apiVersion: aquasecurity.github.io/v1alpha1
+  kind: ConfigAuditReport
+  metadata:
+    annotations:
+      trivy-operator.aquasecurity.github.io/report-ttl: 24h0m0s
+    creationTimestamp: "2026-12-17T07:32:35Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: trivy-operator
+      plugin-config-hash: 9f85fb657
+      resource-spec-hash: 59dd5dc966
+      trivy-operator.resource.kind: Service
+      trivy-operator.resource.name: demo-safe
+      trivy-operator.resource.namespace: security-lab
+    name: service-demo-safe
+    namespace: security-lab
+    ownerReferences:
+    - apiVersion: v1
+      blockOwnerDeletion: false
+      controller: true
+      kind: Service
+      name: demo-safe
+      uid: cc925bcf-aca5-47e3-93a1-81a4e1ef31d9
+    resourceVersion: "1263"
+    uid: ae9b6a62-6a8e-4915-ac89-ff61aa558e8f
+  report:
+    checks: []
+    scanner:
+      name: Trivy
+      vendor: Aqua Security
+      version: 0.37.0
+    summary:
+      criticalCount: 0
+      highCount: 0
+      lowCount: 0
+      mediumCount: 0
+    updateTimestamp: "2026-12-17T07:32:35Z"
+- apiVersion: aquasecurity.github.io/v1alpha1
+  kind: ConfigAuditReport
+  metadata:
+    annotations:
+      trivy-operator.aquasecurity.github.io/report-ttl: 24h0m0s
+    creationTimestamp: "2026-12-17T07:32:36Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: trivy-operator
+      plugin-config-hash: 9f85fb657
+      resource-spec-hash: 6846b5bc7b
+      trivy-operator.resource.kind: Service
+      trivy-operator.resource.name: demo-vuln
+      trivy-operator.resource.namespace: security-lab
+    name: service-demo-vuln
+    namespace: security-lab
+    ownerReferences:
+    - apiVersion: v1
+      blockOwnerDeletion: false
+      controller: true
+      kind: Service
+      name: demo-vuln
+      uid: 4cec875e-c0a9-43bf-8533-f3a5a693f6e0
+    resourceVersion: "1267"
+    uid: 1ad23833-dd78-4a2e-989b-a64792b872bf
+  report:
+    checks: []
+    scanner:
+      name: Trivy
+      vendor: Aqua Security
+      version: 0.37.0
+    summary:
+      criticalCount: 0
+      highCount: 0
+      lowCount: 0
+      mediumCount: 0
+    updateTimestamp: "2026-12-17T07:32:36Z"
+kind: List
+metadata:
+  resourceVersion: ""

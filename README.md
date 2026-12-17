@@ -448,6 +448,254 @@ kubectl --context kind-security-lab -n falco get events --sort-by=.lastTimestamp
 Алерты Falco читаются из логов контейнера `falco`; `kubectl get events`
 показывает события Kubernetes и помогает диагностировать запуск Pod.
 
+## Kubescape, Syft и Grype: статический анализ
+
+Для дополнительной проверки сохранён набор отчётов из одного запуска инструментов.
+Kubescape проверяет конфигурацию Kubernetes, Syft строит SBOM образов, а Grype
+сопоставляет компоненты SBOM с базой известных уязвимостей. Версии инструментов
+и идентификаторы образов сохранены в
+[`reports/static-LkOepYGv/tool-versions.txt`](reports/static-LkOepYGv/tool-versions.txt)
+и [`reports/static-LkOepYGv/images.json`](reports/static-LkOepYGv/images.json).
+
+### Kubescape
+
+NSA-CISA scan выполнен для контекста `kind-security-lab` и namespace
+`security-lab`. Итог: 17 контролей пройдены, 4 провалены, 5 пропущены;
+compliance score — `72.22%`, coverage — `83.31%`. Отчёт помечен как
+`degraded`, поэтому показатель нельзя трактовать как полную проверку кластера.
+Полные результаты: [JSON](reports/static-LkOepYGv/kubescape-nsa.json) и
+[текстовый отчёт](reports/static-LkOepYGv/kubescape-nsa.txt).
+
+Два одинаковых замечания уровня High относятся к каждому Deployment:
+
+| Контроль | Ресурсы | Причина |
+|---|---|---|
+| `C-0270` | `demo-vuln`, `demo-safe` | Не задан `resources.limits.cpu` |
+| `C-0271` | `demo-vuln`, `demo-safe` | Не задан `resources.limits.memory` |
+
+Защитные настройки контейнеров прошли: запуск без root, запрет повышения
+привилегий, read-only root filesystem, сброс capabilities и отключение
+автоматического монтирования токена ServiceAccount. Проверка NetworkPolicy
+также пройдена; наличие политики не подтверждает фильтрацию трафика сетевым
+плагином без отдельной проверки.
+
+Ещё два контроля уровня Medium относятся к встроенным RBAC-группам
+`kubeadm:cluster-admins` и `system:masters`, связанным с ролью `cluster-admin`.
+Kubescape отмечает широкие права, включая возможность выполнять команды в Pod.
+Это свойство учебного kind-кластера, а не отдельная настройка FileBox.
+Для `system:masters` в отчёте отмечены системные исключения `w/exceptions`.
+
+Пять контролей пропущены: CLI не получил данные облачного провайдера и
+Kubelet (`C-0066`–`C-0070`). Их отсутствие в отчёте не означает, что эти
+настройки безопасны; для host-проверок нужен Kubescape Operator.
+
+### Syft
+
+Syft обнаружил в `filebox:vuln` 19 компонентов: 16 пакетов Alpine и 3 Go-модуля.
+В состав попал `golang.org/x/text v0.3.5`, а также `stdlib go1.27.5`.
+В `filebox:safe` обнаружены только 2 Go-модуля: собственный модуль с версией
+`UNKNOWN` и `stdlib go1.27.5`. Это соответствует сборке safe-образа на `scratch`
+без внешней зависимости `x/text`.
+
+Сохранённые SBOM:
+
+- [Syft JSON vuln](reports/static-LkOepYGv/syft-vuln.json) и
+  [CycloneDX vuln](reports/static-LkOepYGv/sbom-vuln.cdx.json);
+- [Syft JSON safe](reports/static-LkOepYGv/syft-safe.json) и
+  [CycloneDX safe](reports/static-LkOepYGv/sbom-safe.cdx.json).
+
+### Grype
+
+Grype сканировал именно созданные Syft SBOM. Использованная база валидна,
+схема `v6.1.10`, время сборки базы — `2026-12-15T06:25:18Z`; сведения сохранены
+в [grype-db.json](reports/static-LkOepYGv/grype-db.json).
+
+Для `filebox:vuln` получено 13 строк совпадений уровня High, без Critical и
+без подавленных результатов. Это 7 уникальных уязвимостей: четыре относятся к
+`golang.org/x/text v0.3.5`, ещё три — к BusyBox. Каждая CVE BusyBox
+сопоставлена с пакетами `busybox`, `busybox-binsh` и `ssl_client`, поэтому
+13 строк не означают 13 разных CVE.
+
+| Идентификатор в Grype | Алиас CVE | Компонент | Исправленная версия |
+|---|---|---|---|
+| `GHSA-ppp9-7jff-5vj2` | `CVE-2021-38561` | `golang.org/x/text` | `0.3.7` |
+| `GHSA-69ch-w2m2-3vjp` | `CVE-2022-32149` | `golang.org/x/text` | `0.3.8` |
+| `GO-2026-5970` | `CVE-2026-56852` | `golang.org/x/text` | `0.39.0` |
+| `GO-2026-6629` | `CVE-2026-56851` | `golang.org/x/text` | `0.41.0` |
+| `CVE-2026-38753` | — | BusyBox 1.38.0-r9 | Не указана |
+| `CVE-2026-38754` | — | BusyBox 1.38.0-r9 | Не указана |
+| `CVE-2026-38755` | — | BusyBox 1.38.0-r9 | Не указана |
+
+Для трёх BusyBox CVE Grype использовал `cpe-match`; такие совпадения нужно
+проверять по advisory Alpine и версии пакета отдельно. Подробные результаты:
+[таблица](reports/static-LkOepYGv/grype-vuln.txt) и
+[JSON](reports/static-LkOepYGv/grype-vuln.json). Для safe-образа Grype получил
+`0` совпадений: [таблица](reports/static-LkOepYGv/grype-safe.txt) и
+[JSON](reports/static-LkOepYGv/grype-safe.json).
+
+Нулевой результат относится к обнаруженным компонентам и использованной базе.
+Grype не проверяет ошибки HTTP-логики FileBox и достижимость уязвимых функций
+через запросы приложения. Наличие уязвимой версии зависимости само по себе
+не подтверждает возможность эксплуатации в этом сервисе.
+
+### Сопоставление с Trivy
+
+Результаты нельзя складывать в одну цифру: Trivy Operator сканировал файловую
+систему Job и использовал свою базу и правила сопоставления, а Grype анализировал
+Syft SBOM своей базой. Поэтому для `vuln` Trivy Operator показал `HIGH=2` и
+`UNKNOWN=10`, тогда как Grype показал 13 High-совпадений; для `safe` оба
+инструмента не нашли High-уязвимостей. Для сравнения фиксируйте имя компонента,
+версию, ID уязвимости, источник данных и дату базы, а не только итоговый счётчик.
+
+## SecObserve: сканирование и импорт одной командой
+
+Скрипт [`scripts/scan_secobserve.py`](scripts/scan_secobserve.py) проверяет локальные
+Docker-образы `filebox:vuln` и `filebox:safe`. Для каждого образа он создаёт свежие
+Syft JSON и CycloneDX SBOM, затем запускает Grype и сохраняет результаты в родном
+JSON и CycloneDX JSON. Затем Trivy через Docker сканирует те же ID образов и
+сохраняет CycloneDX с уязвимостями. Сохранённые Falco-события преобразуются в
+SARIF. При `--upload` скрипт отправляет компоненты, CVE и runtime-события
+в SecObserve через API.
+
+Нужны Python 3, Docker с доступом из WSL, Syft и Grype в `PATH`, а также уже
+собранные образы. Дополнительные Python-пакеты не требуются. Сборку образов,
+установку инструментов и запуск SecObserve скрипт не выполняет.
+Trivy CLI в WSL не нужен: используется `mirror.gcr.io/aquasec/trivy:0.77.0`,
+Docker socket и кеш `filebox-trivy-cache`. Первый запуск скачивает образ и базу;
+образ можно заменить через `--trivy-image`.
+
+### Подготовка SecObserve
+
+В веб-интерфейсе нужны продукты `FileBox-vuln`, `FileBox-safe` и
+`FileBox-runtime`. Первые два содержат SBOM и результаты Grype/Trivy,
+последний — события Falco. На странице своего пользователя создайте **User API token**.
+Пользователь должен иметь права импорта во все три продукта — роль `Upload` или выше.
+Один Product API token ограничен одним продуктом и для общей загрузки не подходит.
+
+Адрес backend по умолчанию — `http://secobserve-backend.localhost/api`.
+Это отдельный адрес от веб-интерфейса `http://secobserve.localhost`.
+Для другого адреса используйте `--api-url` или переменную `SO_API_BASE_URL`;
+допустим адрес backend как с `/api`, так и без него.
+
+### Запуск в WSL
+
+Создать отчёты и сразу загрузить их в SecObserve:
+
+```bash
+cd /mnt/c/Users/Retr046/Desktop/NCS/project
+python3 scripts/scan_secobserve.py --upload
+```
+
+По умолчанию скрипт берёт последний по времени изменения файл
+`reports/falco-*/falco-alerts.jsonl` и печатает его путь. Это уже записанные
+события: скрипт не читает Kubernetes-логи и не вызывает алерты. Для конкретной
+записи укажите путь явно:
+
+```bash
+python3 scripts/scan_secobserve.py --upload \
+  --falco-report reports/falco-1nAgR5at/falco-alerts.jsonl
+```
+
+Для видео используйте JSONL текущей записи из раздела Falco. Если файл не найден,
+скрипт явно сообщает, что Falco пропущен; пустой или повреждённый JSONL останавливает
+запуск. `--skip-falco` и `--skip-trivy` исключают соответствующий инструмент
+из нового запуска. `--falco-product ИМЯ` меняет продукт для runtime-событий.
+
+Скрипт скрыто запросит API-токен. Токен не записывается в файлы и не передаётся
+в аргументах команд. Чтобы не вводить его при каждом запуске в этом терминале:
+
+```bash
+read -rsp 'SecObserve User API token: ' SO_API_TOKEN
+printf '\n'
+export SO_API_TOKEN
+python3 scripts/scan_secobserve.py --upload
+```
+
+Для завершения этой сессии с токеном используйте `unset SO_API_TOKEN`.
+Для создания отчётов без отправки в SecObserve:
+
+```bash
+python3 scripts/scan_secobserve.py
+```
+
+После локального запуска скрипт напечатает готовую команду `--upload-only`
+с путём к отчётам. Она также подходит для повторной отправки после ошибки API,
+без повторного сканирования. Для этого режима нужны сохранённые CycloneDX-файлы
+обоих образов, SARIF событий выбранного запуска и маркер `scan-complete.json`.
+Старые завершённые каталоги только с Syft/Grype также поддерживаются: новые
+отчёты при `--upload-only` не создаются. Параметры `--skip-*` и `--falco-report`
+применяются только к новому запуску.
+
+### Как импортируются Trivy и Falco
+
+Trivy загружает **свежий скан локальных Docker-образов**. Сохранённые YAML
+`VulnerabilityReport` от Trivy Operator скрипт не конвертирует. Поэтому эти
+находки могут отличаться от rootfs-отчётов оператора. Grype и Trivy используют
+штатный [CycloneDX-импорт SecObserve](https://secobserve.github.io/SecObserve/integrations/supported_scanners/).
+
+Для Falco используется наш адаптер JSONL → SARIF: штатного Falco-парсера
+в списке SecObserve нет. В интерфейсе события отображаются через парсер `SARIF`
+со scanner `Falco runtime adapter` в продукте `FileBox-runtime`, сервисе `falco`.
+Описание и evidence содержат исходный JSON, время, правило, priority, команду,
+Pod и namespace. Это runtime-наблюдения; адаптер не присваивает им CVE/CVSS.
+
+Приоритеты преобразуются для сортировки в SecObserve:
+
+| Falco priority | SARIF level | Severity SecObserve |
+| --- | --- | --- |
+| Emergency, Alert, Critical, Error | error | High |
+| Warning | warning | Medium |
+| Notice, Informational, Debug | note | Low |
+
+Это политика адаптера; исходный priority сохраняется. В частности,
+`Terminal shell in container` с priority `Notice` будет иметь severity `Low`.
+SARIF-парсер SecObserve относится к SAST: метка типа определяется форматом импорта,
+а событие в описании явно обозначено как runtime.
+
+Каждое уникальное Falco-событие получает отдельный файл
+`falco-events/falco-<SHA256 события>.sarif` и название с временем и ID события.
+При повторной отправке того же JSON сохраняются имя файла и идентичность
+наблюдения. Новый JSONL не закрывает предыдущие события: отсутствие события
+в следующем отрывке логов не означает устранения. Разбирать и закрывать такие
+наблюдения нужно после анализа вручную. Этот способ рассчитан на учебные записи,
+а не на непрерывную передачу большого потока логов.
+
+### Результаты и повторные запуски
+
+Каждый запуск создаёт отдельный каталог `reports/secobserve-<UTC-время>-<суффикс>`.
+В нём находятся SBOM, отчёты Grype и Trivy, ID образов, версии инструментов,
+сведения о базе Grype, копия `falco-source.jsonl` и SARIF в `falco-events/`.
+При загрузке сохраняются также ответы API `import-*.json` со
+счётчиками созданных, обновлённых и закрытых находок либо компонентов.
+Новые каталоги исключены из Git; эталонные отчёты в `reports/static-LkOepYGv`
+сохраняются отдельно.
+
+В SecObserve откройте `FileBox-vuln` и `FileBox-safe`: состав образов доступен
+в компонентах, результаты Grype и Trivy — в observations. Falco смотрите отдельно
+в `FileBox-runtime`. Количество находок зависит от образов и актуальных баз;
+совпадения не равны количеству уникальных CVE. Одна CVE может присутствовать
+у обоих сканеров; их счётчики нельзя просто складывать. В настройках SecObserve
+доступна [cross-scanner deduplication](https://secobserve.github.io/SecObserve/usage/import_observations/#cross-scanner-deduplication);
+скрипт её не меняет.
+
+Имена загружаемых файлов постоянны: `grype-vuln.cdx.json` и
+`grype-safe.cdx.json`, `trivy-vuln.cdx.json`, `trivy-safe.cdx.json`.
+Для образов ветка и сервис не задаются. При повторном импорте в тот же
+продукт и ту же проверку SecObserve обновляет существующие observations и
+помечает исчезнувшие как `Resolved`. Старые ручные импорты с другим именем файла,
+веткой или сервисом считаются отдельными проверками.
+
+Перед отправкой должны успешно завершиться все выбранные сканирования и конвертация
+Falco. При ошибке скрипт
+останавливается с ненулевым кодом; незавершённый запуск не импортируется.
+Загрузка продуктов состоит из отдельных запросов: если API вернул ошибку
+посередине, предыдущие успешные импорты уже сохранены. Исправьте причину и
+повторите `--upload-only` для этого каталога.
+
+Справка: [API-токены](https://secobserve.github.io/SecObserve/integrations/rest_api/),
+[импорт уязвимостей](https://secobserve.github.io/SecObserve/usage/import_observations/),
+[загрузка SBOM](https://secobserve.github.io/SecObserve/usage/upload_sbom/).
+
 ## Проверка safe-версии
 
 ```bash
@@ -462,11 +710,16 @@ go vet ./...
 
 ## Следующие этапы
 
+Обязательная структура Report/Demo I–VII, материалы для каждого раздела и список
+недостающих доказательств собраны в [REPORT_PLAN.md](REPORT_PLAN.md).
+
 Trivy-отчёты обеих версий сохранены в [safe](reports/trivy-safe.yaml) и
 [vuln](reports/trivy-vuln.yaml). Falco установлен, контролируемое runtime-событие
 получено и сохранено в [JSONL](reports/falco-1nAgR5at/falco-alerts.jsonl).
+Kubescape, Syft и Grype также выполнены; их отчёты находятся в
+[reports/static-LkOepYGv](reports/static-LkOepYGv).
 
-1. Запустить Kubescape, Syft и Grype.
-2. Импортировать поддерживаемые отчёты в SecObserve.
-3. Оформить сравнение результатов уязвимой и безопасной версий и анализ
+1. Выполнить импорт в SecObserve скриптом `scripts/scan_secobserve.py --upload`
+   и проверить результаты в интерфейсе.
+2. Оформить сравнение результатов уязвимой и безопасной версий и анализ
    зафиксированного runtime-события.

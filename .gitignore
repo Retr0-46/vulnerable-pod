@@ -1,0 +1,6 @@
+# Local credentials and generated scan runs; committed reference reports remain visible.
+.env
+.env.*
+__pycache__/
+/reports/secobserve-*/
+REPORT_PLAN.md

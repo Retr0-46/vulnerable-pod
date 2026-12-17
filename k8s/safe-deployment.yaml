@@ -30,6 +30,13 @@ spec:
         - name: filebox
           image: filebox:safe
           imagePullPolicy: Never
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
           ports:
             - name: http
               containerPort: 8080
