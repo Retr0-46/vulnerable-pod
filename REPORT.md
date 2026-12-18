@@ -33,11 +33,11 @@ The lab ran on a Windows host with Ubuntu in WSL2 and Docker Desktop for the con
 | Trivy CLI | Direct image vulnerability scan | Docker container via the Docker socket |
 | SecObserve | Finding collection and review | Docker Compose |
 
-The saved static report set used Kubescape 4.0.21, Syft 1.57.2 and Grype 0.122.1, while the report upload script from Section IV uses Trivy 0.77.0 in Docker. The saved image records are in [`images.json`](reports/static-LkOepYGv/images.json).
+The saved static report set used Kubescape 4.0.21, Syft 1.57.2 and Grype 0.122.1, while the report upload script uses Trivy 0.77.0 in Docker. The saved image records are in [`images.json`](reports/static-LkOepYGv/images.json).
 
 ### Setup evidence
 
-This section shows the lab setup in order, starting with the kind cluster, then the two FileBox versions and the scanners. FileBox has two versions, `demo-safe` and `demo-vuln`, and Section II explains them.
+The figures below show the lab setup in order, starting with the kind cluster, then the two FileBox versions and the scanners. FileBox has two versions, `demo-safe` and `demo-vuln`.
 
 ![kind cluster creation](screenshots/create_kb_cluster.png)
 
@@ -54,8 +54,6 @@ This section shows the lab setup in order, starting with the kind cluster, then 
 ![Falco install](screenshots/falco.png)
 
 *Figure 4. The Falco Pod is installed and ready in the falco namespace.*
-
-With the cluster ready, Section II explains the two FileBox versions and their fixes.
 
 ## II. Choosing or writing a vulnerable application
 
@@ -147,11 +145,11 @@ python3 scripts/scan_secobserve.py \
 
 Before the first request, the script checks the CycloneDX and SARIF files, and the upload stops if a file in a complete run is missing or a scan fails. For Falco, each event gets a stable SHA-256 ID, so exact repeats in one JSONL become one event while different events stay separate. The script has 17 tests that check where files go, repeat uploads, errors and the SARIF structure.
 
-SecObserve cannot read Falco or Kubescape files directly here, so the script changes both to SARIF, a common JSON format for scanner results. The original Falco event and Kubescape control data stay in the result properties and message. The next section shows the uploaded reports in SecObserve.
+SecObserve cannot read Falco or Kubescape files directly here, so the script changes both to SARIF, a common JSON format for scanner results. The original Falco event and Kubescape control data stay in the result properties and message.
 
 ## V. An alert on the vulnerability management platform from each integrated tool
 
-SecObserve stores each imported result as an observation, and the screenshots below show observations from Grype, Trivy, Falco and Kubescape. Grype uses GHSA or GO IDs for Go findings, while Trivy uses CVE IDs, so one issue can have different IDs in different tools. Findings are grouped by warning and package so one issue is not counted several times. The screenshots show the first import, while the direct Trivy check in Section III is a later scan with new image IDs.
+SecObserve stores each imported result as an observation, and the screenshots below show observations from Grype, Trivy, Falco and Kubescape. Grype uses GHSA or GO IDs for Go findings, while Trivy uses CVE IDs, so one issue can have different IDs in different tools. Findings are grouped by warning and package so one issue is not counted several times. The screenshots show the first import, while the direct Trivy check is a later scan with new image IDs.
 
 ![Grype findings in SecObserve](screenshots/SecObserve_imported_reports.png)
 
@@ -169,13 +167,13 @@ SecObserve stores each imported result as an observation, and the screenshots be
 
 *Figure 8. Detail of one High Grype finding in SecObserve. The CVSS score is 7.5.*
 
-Kubescape checks Deployment settings, and the import script turns failed controls into SARIF and sends them to the `FileBox-config` product with service `kubescape`. High and Critical map to High, Medium stays Medium and Low stays Low, while the original control data stays in the evidence. Figure 9 shows the first Kubescape scan with rows for both Deployments, and the retest in Section III shows `demo-safe` passes C-0270 and C-0271.
+Kubescape checks Deployment settings, and the import script turns failed controls into SARIF and sends them to the `FileBox-config` product with service `kubescape`. High and Critical map to High, Medium stays Medium and Low stays Low, while the original control data stays in the evidence. Figure 9 shows the first Kubescape scan with rows for both Deployments, and the later retest shows `demo-safe` passes C-0270 and C-0271.
 
 ![Kubescape findings in SecObserve](screenshots/SecObserve_kubescape.png)
 
 *Figure 9. Kubescape findings for the FileBox-config product in SecObserve. The list shows failed controls from the first scan.*
 
-Falco is the runtime tool, and the same saved event from Section III now appears in SecObserve. The import script sends it to the `FileBox-runtime` product with service `falco`. Falco priority `Notice` maps to SARIF level `note`, which SecObserve shows as Low. The script makes this mapping, and it is not a CVSS score. The original priority stays in the evidence.
+Falco is the runtime tool, and the same saved event now appears in SecObserve. The import script sends it to the `FileBox-runtime` product with service `falco`. Falco priority `Notice` maps to SARIF level `note`, which SecObserve shows as Low. The script makes this mapping, and it is not a CVSS score. The original priority stays in the evidence.
 
 ![Falco observation in SecObserve](screenshots/SecObserve_falco.png)
 
