@@ -64,8 +64,7 @@ The setup is shown in these screenshots:
 - [FileBox and Trivy Operator Pods](<screenshots/trivy_vuln_safe pods.png>)
 - [Falco install](screenshots/falco.png)
 
-Each report can be traced to one of the two FileBox Deployments. The full demo
-command list is in [`docs/DEMO.md`](docs/DEMO.md).
+The full demo command list is in [`docs/DEMO.md`](docs/DEMO.md).
 
 ## II. Choosing or writing a vulnerable application
 
@@ -93,6 +92,13 @@ See [`demo-vuln/Dockerfile`](demo-vuln/Dockerfile),
 [`demo-safe/Dockerfile`](demo-safe/Dockerfile) and [`k8s/`](k8s/). The weak
 Deployment has no CPU or memory requests and limits.
 [`k8s/safe-deployment.yaml`](k8s/safe-deployment.yaml) sets them.
+
+### Application tests
+
+The HTTP suite has 10 tests. They check health, version, upload, list,
+download, ZIP extract, bad names, size limits and method checks. A Go test
+checks upload, download and ZIP path containment. The full suite runs in
+Docker Compose. See [`tests/README.md`](tests/README.md).
 
 ## III. Running the selected tools for automated testing
 
@@ -141,6 +147,13 @@ and
 The weak Deployment has four Low config findings for missing CPU and memory
 requests and limits. The safe Deployment has no such findings in the saved
 retest report.
+
+The table counts records, not unique CVEs. For `filebox:vuln`, 15 records map
+to 11 unique CVEs. For `filebox:safe`, 8 records map to 6. The 8 records
+shared by both images are in `golang.org/x/net` and `stdlib` from the scan
+job. Only `filebox:vuln` has four `golang.org/x/text` records, including both
+High findings. The export has no target paths, so the shared records cannot
+be attributed to FileBox alone.
 
 ### Kubescape
 
@@ -196,8 +209,7 @@ python3 scripts/scan_secobserve.py --upload
 
 The script asks for the SecObserve API token with hidden input. It saves every
 input report and API reply in a local run folder with a time stamp. A complete
-run has a manifest file. Run folders are not in Git. To upload an old run
-without a new scan, use:
+run has a manifest file. To upload an old run without a new scan, use:
 
 ```bash
 python3 scripts/scan_secobserve.py \
@@ -225,6 +237,9 @@ paths. These screenshots show the image findings:
 - [Open CVE detail](screenshots/SecObserve_CVE.png) shows a High and Open
   `GHSA-69ch-w2m2-3vjp` observation for `golang.org/x/text v0.3.5`, CycloneDX
   parser, Grype 0.122.1, CVSS 7.5 and the component links.
+
+Grype and Trivy can report the same advisory with different identifiers. Group
+findings by advisory and component before counting.
 
 The Falco event is saved in
 [`falco-alerts.jsonl`](reports/falco-1nAgR5at/falco-alerts.jsonl). The import
@@ -269,7 +284,9 @@ The work showed these real problems:
    image, severity, component and report time. Do not expect the counts to be
    the same.
 
-No API token or password is in the repository, screenshots or report.
+New skills: we learned to run scanners in Docker, compare findings by component
+and advisory, keep the original event next to the converted SARIF file, and
+check inputs before upload.
 
 ## VII. Conclusion, thoughts and judgement
 
@@ -288,3 +305,6 @@ small learning setup, not a production cluster. The Falco to SARIF path is an
 adapter pipeline, not a full SOC or SIEM stream. Within these limits, the
 project shows why static, config and runtime checks work best together. It
 also shows why the weak and fixed images should be checked side by side.
+
+Next steps are to publish sanitized run outputs, find the source of the
+remaining Unknown records, and measure CPU and memory use under load.

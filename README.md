@@ -316,8 +316,7 @@ kubectl --context kind-security-lab -n falco \
   | tee "$falco_dir/falco.log"
 ```
 
-`tee` shows the output and saves it to `falco.log` at the same time. The
-selector reads all Falco Pods. The limit of 10 requests works for this small
+The selector reads all Falco Pods. The limit of 10 requests works for this small
 lab cluster. Keep the command running. You need `falco_dir` after you stop the
 record in the same terminal.
 
@@ -384,8 +383,7 @@ On 15 December 2026 the lab saved one alert. The files are
 
 The event shows that `sh` started in the FileBox container. The `Notice`
 priority belongs to the Falco rule. CVE and CVSS scores are separate and come
-from Trivy. An admin who opens a shell is not proof of an attack. In this
-setup Falco sends an alert. It does not block the process.
+from Trivy. In this setup Falco sends an alert. It does not block the process.
 
 ### If no alert appears
 
@@ -643,9 +641,8 @@ Each run makes a new report folder with a time stamp. It holds SBOM files,
 Grype and Trivy reports, image IDs, tool versions, Grype database data,
 Kubescape SARIF, a copy of `falco-source.jsonl` and SARIF files in
 `falco-events/`. An upload also saves API responses `import-*.json` with counts
-for new, updated and closed findings or components. New run folders are not in
-Git. The reference reports in `reports/static-LkOepYGv` are saved in the
-repository.
+for new, updated and closed findings or components. The reference reports in
+`reports/static-LkOepYGv` are saved in the repository.
 
 Open `FileBox-vuln` and `FileBox-safe` in SecObserve. Components show the image
 contents. Observations show Grype and Trivy results. Open `FileBox-runtime` for

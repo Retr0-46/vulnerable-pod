@@ -20,9 +20,7 @@ import. Run the main commands in terminal 1. The `demo_dir` variable must stay
 in this terminal until the end. Terminals 2 and 3 are for `port-forward`.
 Terminal 4 records the Falco logs.
 
-If you open a new terminal or come back later, set the report folder again.
-Bash variables do not move between terminals. This block makes a new folder
-for the rest of the demo:
+In a new terminal, set the report folder again:
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
@@ -379,9 +377,8 @@ trivy_demo config --quiet ./k8s
 ```
 
 With HIGH or CRITICAL findings, the code is `1`. With no findings, the code is
-`0`. Also read the error text. One code alone does not prove a good scan. The
-safe image should have no CPU or memory request and limit findings. A CVE scan
-does not test the HTTP logic fixes.
+`0`. Also check the error text. The safe image should have no CPU or memory
+request and limit findings. A CVE scan does not test the HTTP logic fixes.
 
 ## 8. Trigger and save a Falco runtime alert
 
@@ -425,9 +422,8 @@ python3 -m json.tool --json-lines "$falco_dir/falco-alerts.jsonl"
 ```
 
 Show the rule, time, priority, command, UID, namespace and Pod. The priority of
-this rule is `Notice`. It shows that a shell started. It does not prove that a
-CVE was used for an attack. Falco sends an alert. It does not block the process.
-The safe `scratch` image has no `/bin/sh`.
+this rule is `Notice`. Falco sends an alert. It does not block the process. The
+safe `scratch` image has no `/bin/sh`.
 
 ## 9. Syft, Grype, Trivy, Falco and Kubescape to SecObserve
 
