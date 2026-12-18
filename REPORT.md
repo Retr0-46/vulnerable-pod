@@ -54,7 +54,7 @@ with `16ca8409` for `filebox:vuln` and `13f0ded9` for `filebox:safe`.
 
 ![FileBox Pods and resource settings](screenshots/created_filebox_pods.png)
 
-![FileBox and Trivy Operator Pods](<screenshots/trivy_vuln_safe pods.png>)
+![FileBox and Trivy Operator Pods](screenshots/trivy_vuln_safe_pods.png)
 
 ![Falco install](screenshots/falco.png)
 
