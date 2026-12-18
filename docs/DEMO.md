@@ -8,8 +8,9 @@ The order is:
 2. Rebuild the kind cluster.
 3. Deploy FileBox.
 4. Install Trivy Operator and Falco again.
-5. Check the fixes.
-6. Upload Syft, Grype, Trivy, Falco and Kubescape data to SecObserve.
+5. Check Kubescape, the app and the direct image scan.
+6. Trigger and save a Falco alert.
+7. Upload the reports to SecObserve.
 
 **Step 2 deletes the `security-lab` cluster. It deletes the cluster resources and the FileBox files in `emptyDir`.** Saved files in the project folder stay. SecObserve runs in Docker Compose. A new kind cluster does not remove it.
 
@@ -400,7 +401,7 @@ python3 scripts/scan_secobserve.py --upload \
   --falco-report "$falco_dir/falco-alerts.jsonl"
 ```
 
-Use one of the two run options. The second terminal asks for the token with hidden input if `SO_API_TOKEN` is not set there. The script prints its own report folder and the API responses. If the upload fails, use `--upload-only` with the path to the finished run, as shown in the README. Kubescape is read from the newest `reports/**/kubescape-nsa.json`. To select a file, add `--kubescape-report PATH`. For the new cluster, use the file from step 6. Uploaded Kubescape findings go to product `FileBox-config` with service `kubescape`.
+Use one of the two run options. If `SO_API_TOKEN` is not set in that terminal, the script asks for the token with hidden input. The script prints its own report folder and the API responses. If the upload fails, use `--upload-only <run-folder>` with the path to the finished run. Kubescape is read from the newest `reports/**/kubescape-nsa.json`. To select a file, add `--kubescape-report PATH`. For the new cluster, use the file from step 6. Uploaded Kubescape findings go to product `FileBox-config` with service `kubescape`.
 
 In the web UI, compare the components and observations of the products. Open a finding for `golang.org/x/text`. Check the severity, version and fix. In the first run Grype found 13 High rows for vuln and 0 for safe. Show the current result. 13 rows are not 13 unique CVEs.
 
