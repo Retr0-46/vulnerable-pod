@@ -251,10 +251,14 @@ with service `falco`. Falco priority `Notice` maps to SARIF level `note`, which
 SecObserve shows as Low. This mapping is adapter policy, not a CVSS score. The
 original priority stays in the evidence.
 
+**TODO: add a real SecObserve screenshot of this observation from product `FileBox-runtime` with service `falco`.**
+
 The import script turns failed Kubescape controls into SARIF and sends them to
 product `FileBox-config` with service `kubescape`. High and Critical map to
 High. Medium maps to Medium. Low maps to Low. The original control data stays
 in the evidence.
+
+**TODO: add a real SecObserve screenshot of these findings from product `FileBox-config` with service `kubescape`.**
 
 Syft supplies the SBOM and component data to Grype. It does not make a
 separate vulnerability alert.
