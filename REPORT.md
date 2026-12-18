@@ -203,7 +203,3 @@ The same Go dependency appears in the module file, the image package list, the K
 ### Limitations
 
 A clean result from one scanner does not prove that an image has no risk, and the Trivy Operator reports still have Unknown counts. The kind cluster is a small learning setup, not a production cluster. The Falco to SARIF script only works on saved events and is not a live security feed, and FileBox still has no login, TLS or safe storage for files.
-
-### Next steps
-
-The next steps are to identify the source of the remaining Unknown records and to test CPU and memory use with many uploads at the same time. Falco events could also be sent as a live stream instead of saved files.
