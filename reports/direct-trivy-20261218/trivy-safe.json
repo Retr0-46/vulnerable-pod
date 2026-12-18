@@ -1,0 +1,150 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.77.0"
+  },
+  "ReportID": "01a287da-b968-7923-8fe1-71582a854bb2",
+  "CreatedAt": "2026-12-18T06:33:08.200603195Z",
+  "ArtifactID": "sha256:b17336db6b05d168fbbffcdad9c7504cd4062ed36702c66f1784bec8ac7c85ec",
+  "ArtifactName": "filebox:safe",
+  "ArtifactType": "container_image",
+  "Metadata": {
+    "Size": 9184768,
+    "ImageID": "sha256:72ebe4594e539b0578011bf81f680a72346b4045e1d239323ffcc92f4404b99b",
+    "DiffIDs": [
+      "sha256:ab03307ed2a483734e4b35c64426736826838ac0b35ff7ebc80f53b6602844ef",
+      "sha256:58996c6a06b0197e90b9875ddf5dd596767a30926fb0acc9abb2e817942c4ca5"
+    ],
+    "RepoTags": [
+      "filebox:safe"
+    ],
+    "RepoDigests": [
+      "filebox@sha256:72ebe4594e539b0578011bf81f680a72346b4045e1d239323ffcc92f4404b99b"
+    ],
+    "Reference": "filebox:safe",
+    "ImageConfig": {
+      "architecture": "amd64",
+      "created": "2026-12-18T09:32:29.471051907+03:00",
+      "history": [
+        {
+          "created": "2026-12-18T06:32:19Z",
+          "created_by": "WORKDIR /app",
+          "comment": "buildkit.dockerfile.v0"
+        },
+        {
+          "created": "2026-12-18T06:32:29Z",
+          "created_by": "COPY /out/ /app/ # buildkit",
+          "comment": "buildkit.dockerfile.v0"
+        },
+        {
+          "created": "2026-12-18T06:32:29Z",
+          "created_by": "ENV TMPDIR=/app/data",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-18T06:32:29Z",
+          "created_by": "VOLUME [/app/data]",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-18T06:32:29Z",
+          "created_by": "USER 65532:65532",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-18T06:32:29Z",
+          "created_by": "EXPOSE 8080/tcp",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-18T06:32:29Z",
+          "created_by": "ENTRYPOINT [\"/app/filebox\"]",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        }
+      ],
+      "os": "linux",
+      "rootfs": {
+        "type": "layers",
+        "diff_ids": [
+          "sha256:ab03307ed2a483734e4b35c64426736826838ac0b35ff7ebc80f53b6602844ef",
+          "sha256:58996c6a06b0197e90b9875ddf5dd596767a30926fb0acc9abb2e817942c4ca5"
+        ]
+      },
+      "config": {
+        "Entrypoint": [
+          "/app/filebox"
+        ],
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "TMPDIR=/app/data"
+        ],
+        "User": "65532:65532",
+        "Volumes": {
+          "/app/data": {}
+        },
+        "WorkingDir": "/app",
+        "ExposedPorts": {
+          "8080/tcp": {}
+        }
+      }
+    },
+    "Layers": [
+      {
+        "Size": 1536,
+        "Digest": "sha256:c9e9a93920dfd338488bec782e7d1aee8e384b45ba5cc4870a6896d35bd0b5ab",
+        "DiffID": "sha256:ab03307ed2a483734e4b35c64426736826838ac0b35ff7ebc80f53b6602844ef"
+      },
+      {
+        "Size": 9183232,
+        "Digest": "sha256:eaa5672258bd18c8871919f5cbf8744688c88f63b07c03d49777fc119669c636",
+        "DiffID": "sha256:58996c6a06b0197e90b9875ddf5dd596767a30926fb0acc9abb2e817942c4ca5"
+      }
+    ]
+  },
+  "Results": [
+    {
+      "Target": "app/filebox",
+      "Class": "lang-pkgs",
+      "Type": "gobinary",
+      "Packages": [
+        {
+          "ID": "safe",
+          "Name": "safe",
+          "Identifier": {
+            "PURL": "pkg:golang/safe",
+            "UID": "efa0a1e227681bdb"
+          },
+          "Relationship": "root",
+          "DependsOn": [
+            "stdlib@v1.27.5"
+          ],
+          "Layer": {
+            "Digest": "sha256:eaa5672258bd18c8871919f5cbf8744688c88f63b07c03d49777fc119669c636",
+            "DiffID": "sha256:58996c6a06b0197e90b9875ddf5dd596767a30926fb0acc9abb2e817942c4ca5"
+          },
+          "AnalyzedBy": "gobinary"
+        },
+        {
+          "ID": "stdlib@v1.27.5",
+          "Name": "stdlib",
+          "Identifier": {
+            "PURL": "pkg:golang/stdlib@v1.27.5",
+            "UID": "1c6bdb07bde165c7"
+          },
+          "Version": "v1.27.5",
+          "Relationship": "direct",
+          "Layer": {
+            "Digest": "sha256:eaa5672258bd18c8871919f5cbf8744688c88f63b07c03d49777fc119669c636",
+            "DiffID": "sha256:58996c6a06b0197e90b9875ddf5dd596767a30926fb0acc9abb2e817942c4ca5"
+          },
+          "AnalyzedBy": "gobinary"
+        }
+      ]
+    }
+  ]
+}

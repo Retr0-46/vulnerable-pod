@@ -697,4 +697,6 @@ Saved reports are in `reports/`. Trivy Operator reports are in
 [`reports/trivy-vuln.yaml`](reports/trivy-vuln.yaml). The Falco event is in
 [`reports/falco-1nAgR5at/falco-alerts.jsonl`](reports/falco-1nAgR5at/falco-alerts.jsonl).
 Kubescape, Syft and Grype reports are in
-[`reports/static-LkOepYGv`](reports/static-LkOepYGv).
+[`reports/static-LkOepYGv`](reports/static-LkOepYGv). The direct Trivy check
+from 18 December 2026 is in
+[`reports/direct-trivy-20261218`](reports/direct-trivy-20261218).

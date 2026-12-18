@@ -1,29 +1,26 @@
 # Runtime Container Vulnerability Scanning: From Static Image Checks to Continuous SOC-Ready Detection with Open-Source Tools
 
-## Report and demo links
+## Links
 
 - Application repository: <https://github.com/Retr0-46/vulnerable-pod>
 - Docker Hub image repository: **TODO: add the public Docker Hub URL for the `vuln` and `safe` tags**.
 - Proof-of-concept demo video: **TODO: add the final video URL**.
 
-The local image names `filebox:vuln` and `filebox:safe` are Docker tags for the
-lab. They are not public Docker Hub links by themselves.
-
 ## Project goal
 
-This project shows a full container security flow in a small Kubernetes
-cluster. A weak FileBox image runs next to a fixed image. Image scanners find
-weak packages. Kubernetes tools check the workload config. Falco finds a shell
-start event at runtime. SecObserve collects the imported findings in one
-place. At the end, the two image versions show the effect of the fixes.
+This project shows a container security flow in a small Kubernetes cluster. A
+weak FileBox image runs next to a fixed image. Image scanners find weak
+packages. Kubernetes tools check the workload config. Falco finds a shell start
+event at runtime. SecObserve collects the imported findings in one place. The
+two images show the effect of the fixes.
 
 ## I. Environment preparation
 
 The lab ran on a Windows host. Ubuntu in WSL2 and Docker Desktop gave the
 container runtime. A kind cluster named `kind-security-lab` was the isolated
 Kubernetes setup. The app objects ran in namespace `security-lab`. Trivy
-Operator ran in `trivy-system`. Falco ran in namespace `falco`. SecObserve
-ran in a separate Docker Compose stack.
+Operator ran in `trivy-system`. Falco ran in namespace `falco`. SecObserve ran
+in a separate Docker Compose stack.
 
 The tools had these jobs:
 
@@ -38,11 +35,13 @@ The tools had these jobs:
 | Trivy CLI | Direct image vulnerability scan | Docker container via the Docker socket |
 | SecObserve | Finding collection and triage | Docker Compose |
 
-The saved tool versions were Kubescape 4.0.21, Syft 1.57.2, Grype 0.122.1 and
-Trivy 0.77.0. The last scripted run used local image digest
-`sha256:afe8f0c8f995c2666c2c92b8beaffc15883405e0ba9c42393a5ecbb9753393ac`
+The saved tool versions in the static report set were Kubescape 4.0.21, Syft
+1.57.2 and Grype 0.122.1. The upload script uses Trivy 0.77.0 in Docker. The
+saved image records are in
+[`images.json`](reports/static-LkOepYGv/images.json). The saved image IDs are
+`sha256:16ca84092a8a9ee97daf6f729d13e16bdd6006c232e70be22626716b835fa57d`
 for `filebox:vuln` and
-`sha256:8cf902304646505d900113e689be4f68beb8b5d63cd00eadd1da41b0088cc543`
+`sha256:13f0ded92d1e86b16989b7581d6c8bed9cd235ab4235484234b575179c4c7bcc`
 for `filebox:safe`.
 
 ### Team roles
@@ -65,9 +64,8 @@ The setup is shown in these screenshots:
 - [FileBox and Trivy Operator Pods](<screenshots/trivy_vuln_safe pods.png>)
 - [Falco install](screenshots/falco.png)
 
-The cluster is small on purpose. Each report can be traced to one of the two
-FileBox Deployments. The full command list for the demo is in
-[`docs/DEMO.md`](docs/DEMO.md).
+Each report can be traced to one of the two FileBox Deployments. The full demo
+command list is in [`docs/DEMO.md`](docs/DEMO.md).
 
 ## II. Choosing or writing a vulnerable application
 
@@ -88,9 +86,8 @@ There are two versions of the same app:
   size. It has the Kubernetes resource requests and limits that the config
   checks require.
 
-Both versions run at the same time. This makes the comparison easy to show.
-Both images do the same app work. The safe version changes the package, the
-base image, the app checks and the Kubernetes resource policy.
+Both versions run at the same time for comparison. The safe version changes
+the package, the base image, the app checks and the Kubernetes resource policy.
 
 See [`demo-vuln/Dockerfile`](demo-vuln/Dockerfile),
 [`demo-safe/Dockerfile`](demo-safe/Dockerfile) and [`k8s/`](k8s/). The weak
@@ -102,20 +99,30 @@ Deployment has no CPU or memory requests and limits.
 ### Static image and SBOM scans
 
 Syft first makes a component list. Grype reads the Syft JSON SBOM and writes
-JSON and CycloneDX reports. The last scripted run gave this result:
+JSON and CycloneDX reports. The saved static set is in
+[`reports/static-LkOepYGv/`](reports/static-LkOepYGv/). It gave:
 
 | Scan | `filebox:vuln` | `filebox:safe` |
 | --- | ---: | ---: |
 | Syft artifacts | 19 | 2 |
 | Grype matches | 13 High | 0 |
-| Direct Trivy vulnerabilities | 5 | 0 |
 
 The saved static Grype JSON has 13 High rows for `filebox:vuln`. The rows map
-to 7 unique vulnerabilities. The older static run in
-[`reports/static-LkOepYGv/`](reports/static-LkOepYGv/) is also kept as a
-baseline. Counts can change between runs because scanners use different
-databases, scan scopes and image digests. This report treats the last run
-folder as the main evidence.
+to 7 unique vulnerabilities. Counts can change between runs because scanners
+use different databases, scan scopes and image IDs.
+
+### Direct Trivy check
+
+A direct Trivy 0.77.0 scan was run on 18 December 2026 on rebuilt local
+images. It used Docker and the vulnerability database at that time. The JSON
+files are [`trivy-vuln.json`](reports/direct-trivy-20261218/trivy-vuln.json)
+and [`trivy-safe.json`](reports/direct-trivy-20261218/trivy-safe.json). It
+found 16 package findings for `filebox:vuln`: 7 High rows, 6 Medium rows and
+3 Low rows. The 7 High rows are 5 unique High CVEs. It found 0 findings for
+`filebox:safe`.
+
+This is a separate run from the saved static set. It used rebuilt images with
+new image IDs. Do not add the counts from the two runs.
 
 ### Trivy Operator
 
@@ -159,10 +166,8 @@ container with a terminal. The event is saved in
 [`falco-alerts.jsonl`](reports/falco-1nAgR5at/falco-alerts.jsonl). It has rule
 `Terminal shell in container`, priority `Notice`, process `sh`, executable
 `/bin/busybox`, namespace `security-lab` and Pod
-`demo-vuln-89ff797c7-8wmfb`.
-
-This is a runtime detection result. It does not show that a CVE was used. It
-shows shell process activity in the running container.
+`demo-vuln-89ff797c7-8wmfb`. This shows shell process activity, not a CVE
+exploit.
 
 ## IV. Writing or using scripts to upload reports to the vulnerability management platform
 
@@ -190,28 +195,25 @@ python3 scripts/scan_secobserve.py --upload
 ```
 
 The script asks for the SecObserve API token with hidden input. It saves every
-input report and API reply in a run folder with a time stamp. A complete run
-has a manifest file. To upload an old run without a new scan, use:
+input report and API reply in a local run folder with a time stamp. A complete
+run has a manifest file. Run folders are not in Git. To upload an old run
+without a new scan, use:
 
 ```bash
 python3 scripts/scan_secobserve.py \
   --upload-only <completed-run-directory>
 ```
 
-The last saved upload replies show 10 Grype observations updated, 7 Trivy
-observations updated and one new Falco observation. The Falco and Kubescape
-converters are adapters. SecObserve has no direct Falco or Kubescape parser on
-this path. SARIF keeps the original Falco priority, event data and Kubescape
-control data in the result properties and message.
-
-The script has 17 automated tests. They use a local test API server and check
-SARIF structure too. Syft makes the SBOM and gives component data to Grype.
-Syft does not make a separate vulnerability alert.
+The Falco and Kubescape converters are adapters. SecObserve has no direct
+Falco or Kubescape parser on this path. SARIF keeps the original Falco
+priority, event data and Kubescape control data in the result properties and
+message. The script has 17 automated tests. They check SARIF structure and API
+uploads to a local test server.
 
 ## V. An alert on the vulnerability management platform from each integrated tool
 
 SecObserve has observations from the Grype, Trivy, Falco and Kubescape import
-paths. These screenshots show the evidence:
+paths. These screenshots show the image findings:
 
 - [Grype findings in SecObserve](screenshots/SecObserve_imported_reports.png)
   shows High observations for `FileBox-vuln`, such as
@@ -223,25 +225,20 @@ paths. These screenshots show the evidence:
 - [Open CVE detail](screenshots/SecObserve_CVE.png) shows a High and Open
   `GHSA-69ch-w2m2-3vjp` observation for `golang.org/x/text v0.3.5`, CycloneDX
   parser, Grype 0.122.1, CVSS 7.5 and the component links.
-- [Falco observation in SecObserve](screenshots/SecObserve_falco.png) shows the
-  `Terminal shell in container` event in product `FileBox-runtime` with
-  service `falco`.
-- [Kubescape findings in SecObserve](screenshots/SecObserve_kubescape.png)
-  shows the failed config controls in product `FileBox-config` with service
-  `kubescape`.
 
 The Falco event is saved in
 [`falco-alerts.jsonl`](reports/falco-1nAgR5at/falco-alerts.jsonl). The import
-script makes the SARIF file from it. The API reply is saved in the run folder.
+script turns each event into SARIF and sends it to product `FileBox-runtime`
+with service `falco`. Falco priority `Notice` maps to SARIF level `note`.
+SecObserve shows this as Low. The original priority stays in the evidence.
 
-Falco priority `Notice` maps to SARIF level `note`. SecObserve shows this as
-Low with its generic SARIF mapping. This is import policy, not a CVSS score.
-The original Falco priority stays in the observation evidence.
+The import script turns failed Kubescape controls into SARIF and sends them to
+product `FileBox-config` with service `kubescape`. High and Critical map to
+High. Medium maps to Medium. Low maps to Low. The original control data stays
+in the evidence.
 
-The Kubescape SARIF file has failed controls only. High and Critical map to
-SARIF `error` and SecObserve High. Medium maps to `warning` and Medium. Low
-maps to `note` and Low. The original control object stays in the result
-properties.
+Syft supplies the SBOM and component data to Grype. It does not make a
+separate vulnerability alert.
 
 ## VI. Difficulties faced
 
@@ -276,40 +273,18 @@ No API token or password is in the repository, screenshots or report.
 
 ## VII. Conclusion, thoughts and judgement
 
-The work shows the main steps of the task. The weak FileBox image gave repeatable
-component and vulnerability findings. The safe image had zero Grype and direct
-Trivy findings in the last scripted run. Trivy Operator also found two High
-issues in the weak workload and zero High issues in the safe workload.
-Kubescape showed that the safe Deployment passes the CPU and memory limit
-controls, while the weak Deployment fails them. Falco found a shell start in
-the weak container. This is a runtime signal that image scans cannot give.
-
-The tools answer different questions:
-
-- Syft gives the component list that helps explain package findings.
-- Grype and Trivy find weak packages with different databases and match logic.
-- Trivy Operator repeats image and config checks on live Kubernetes objects.
-- Kubescape checks workload and cluster config controls.
-- Falco sees process behavior at runtime.
-- SecObserve gives one place to sort and rank the imported findings.
+The work shows the main steps of the task. The weak FileBox image gave
+repeatable package findings. The safe image had no Grype findings in the
+saved static set. Direct Trivy found 16 findings for the weak image and none
+for the safe image in the 18 December check. Trivy Operator found 2 High
+issues in the weak workload and 0 High issues in the safe workload. Kubescape
+showed that the safe Deployment passes the CPU and memory limit controls,
+while the weak Deployment fails them. Falco found a shell start in the weak
+container. This is a runtime signal that image scans cannot give.
 
 A clean result from one scanner does not prove that an image has no risk. The
-saved reports still have Unknown counts in Trivy Operator. The kind cluster is
-a small learning setup, not a production cluster. The Falco to SARIF path is
-also an adapter pipeline, not a full SOC or SIEM stream. Within these limits,
-the project shows why static, config and runtime checks work best together.
-It also shows why the weak and fixed images should be checked side by side.
-
-## Evidence index and final submission checklist
-
-- [ ] Replace the Docker Hub placeholder with the public image repository URL.
-- [ ] Replace the demo video placeholder with the final video URL.
-- [x] Add a SecObserve screenshot for the `FileBox-runtime` and `falco`
-  observation.
-- [x] Add a SecObserve screenshot for the `FileBox-config` and `kubescape`
-  findings.
-- [x] Include the application repository link.
-- [x] Include the environment, app, scanners, upload script, SecObserve,
-  problems and conclusion sections.
-- [x] Include clear roles for all four team members.
-- [x] Keep the saved scan and upload data under `reports/`.
+saved Trivy Operator reports still have Unknown counts. The kind cluster is a
+small learning setup, not a production cluster. The Falco to SARIF path is an
+adapter pipeline, not a full SOC or SIEM stream. Within these limits, the
+project shows why static, config and runtime checks work best together. It
+also shows why the weak and fixed images should be checked side by side.
