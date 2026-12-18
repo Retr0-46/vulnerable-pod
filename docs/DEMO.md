@@ -404,7 +404,7 @@ Use one of the two run options. The second terminal asks for the token with hidd
 
 In the web UI, compare the components and observations of the products. Open a finding for `golang.org/x/text`. Check the severity, version and fix. In the first run Grype found 13 High rows for vuln and 0 for safe. Show the current result. 13 rows are not 13 unique CVEs.
 
-In `FileBox-runtime`, open the `Terminal shell in container` event. It shows scanner `Falco runtime adapter`, severity `Low`, original priority `Notice`, time, command and Pod in the description and evidence. This uses our JSONL to SARIF adapter because there is no built-in Falco parser. Each alert is uploaded as its own file with a stable ID. A later log sample does not close older events.
+In `FileBox-runtime`, open the `Terminal shell in container` event. It shows scanner `Falco runtime adapter`, severity `Low`, original priority `Notice`, time, command and Pod in the description and evidence. This uses the JSONL to SARIF adapter because there is no built-in Falco parser. Each alert is uploaded as its own file with a stable ID. A later log sample does not close older events.
 
 In `FileBox-config`, open the Kubescape findings. The scanner is `Kubescape config adapter`. The product shows the failed controls from the saved Kubescape report. Critical and High findings show as High. Medium shows as Medium. Low shows as Low. The original control data stays in the result properties.
 
