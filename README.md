@@ -270,7 +270,7 @@ runtime.
 
 ### Install and check
 
-Run these commands in the existing `kind-security-lab` cluster. The lab uses
+Run these commands in the existing `security-lab` cluster. The lab uses
 Helm chart `9.2.2`, Falco `0.45.2` and the `modern_ebpf` driver. The driver
 needs BPF ring buffer and BTF support in the Linux kernel on the node. After
 the Helm install, check that the Pod is ready and that a test alert works.
@@ -685,7 +685,7 @@ both versions and path checks in `demo-safe`. See
 ## Project documents
 
 - [Final report](REPORT.md)
-- [Full lab runbook](docs/DEMO.md)
+- [Full lab guide](docs/DEMO.md)
 - [Project description](docs/PROJECT.md)
 - [Test guide](tests/README.md)
 
