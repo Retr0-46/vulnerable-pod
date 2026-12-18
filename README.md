@@ -466,12 +466,19 @@ compliance score — `72.22%`, coverage — `83.31%`. Отчёт помечен 
 Полные результаты: [JSON](reports/static-LkOepYGv/kubescape-nsa.json) и
 [текстовый отчёт](reports/static-LkOepYGv/kubescape-nsa.txt).
 
-Два одинаковых замечания уровня High относятся к каждому Deployment:
+В первом статическом отчёте два замечания уровня High относились к обоим
+Deployment:
 
-| Контроль | Ресурсы | Причина |
+| Контроль | Ресурсы в старом отчёте | Причина |
 |---|---|---|
 | `C-0270` | `demo-vuln`, `demo-safe` | Не задан `resources.limits.cpu` |
 | `C-0271` | `demo-vuln`, `demo-safe` | Не задан `resources.limits.memory` |
+
+Этот снимок сделан до добавления лимитов в `demo-safe`. После правки
+`k8s/safe-deployment.yaml` повторная проверка сохранена в
+[`reports/resources-retest-vQPqoC5P/cpu-memory.json`](reports/resources-retest-vQPqoC5P/cpu-memory.json).
+В ней `demo-safe` проходит `C-0270` и `C-0271`, а `demo-vuln` всё ещё
+проваливает оба контроля. Старый JSON оставлен как история первого запуска.
 
 Защитные настройки контейнеров прошли: запуск без root, запрет повышения
 привилегий, read-only root filesystem, сброс capabilities и отключение
