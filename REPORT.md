@@ -108,7 +108,7 @@ The configuration report has four Low findings for the vulnerable ReplicaSet, wh
 
 ### Kubescape
 
-Kubescape checks Kubernetes settings rather than packages. The saved scan uses the NSA framework in [`kubescape-nsa.json`](reports/static-LkOepYGv/kubescape-nsa.json), and both Deployments failed the CPU limit control C-0270 and the memory limit control C-0271. The same scan has Medium findings about cluster admin roles in the kind cluster. A later retest in [`cpu-memory.json`](reports/resources-retest-vQPqoC5P/cpu-memory.json) shows both controls pass for `demo-safe` and fail for `demo-vuln` after the resource change. The limits restrict CPU and memory, but the retest does not measure behavior under many uploads at the same time.
+Kubescape checks Kubernetes settings rather than packages. The saved scan uses the NSA framework in [`kubescape-nsa.json`](reports/static-LkOepYGv/kubescape-nsa.json), and both Deployments failed the CPU limit control C-0270 and the memory limit control C-0271. The report is marked degraded and skips five controls (`C-0066` to `C-0070`), so it is not a full cluster check. The same scan has Medium findings about cluster admin roles in the kind cluster. A later retest in [`cpu-memory.json`](reports/resources-retest-vQPqoC5P/cpu-memory.json) shows both controls pass for `demo-safe` and fail for `demo-vuln` after the resource change. The limits restrict CPU and memory, but the retest does not measure behavior under many uploads at the same time.
 
 ### Falco runtime detection
 
