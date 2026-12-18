@@ -63,10 +63,10 @@ Syft first creates a component inventory. Grype consumes the Syft JSON SBOM and 
 | Scan | `filebox:vuln` | `filebox:safe` |
 | --- | ---: | ---: |
 | Syft artifacts | 19 | 2 |
-| Grype matches | 10 High | 0 |
+| Grype matches | 13 High | 0 |
 | Direct Trivy vulnerabilities | 5 | 0 |
 
-The older static run retained in [`reports/static-LkOepYGv/`](reports/static-LkOepYGv/) is also included as a reproducible baseline. Counts can differ between runs because the scanners use different vulnerability databases, scan scopes, and image digests. The report therefore treats the final run directory as the primary evidence set.
+The saved static Grype JSON has 13 High rows for `filebox:vuln`. The rows map to 7 unique vulnerabilities. The older static run retained in [`reports/static-LkOepYGv/`](reports/static-LkOepYGv/) is also included as a reproducible baseline. Counts can differ between runs because the scanners use different vulnerability databases, scan scopes, and image digests. The report therefore treats the final run directory as the primary evidence set.
 
 ### Trivy Operator
 
