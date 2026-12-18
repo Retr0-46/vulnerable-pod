@@ -1,6 +1,9 @@
-# FileBox cluster rebuild and video demo
+# FileBox security lab full run
 
-Run the commands in **Ubuntu on WSL2**. Docker Desktop must be running.
+This runbook rebuilds the lab and runs the full cycle: build, deploy, scan,
+trigger a runtime event and import the reports into SecObserve. Run the
+commands in **Ubuntu on WSL2**. Docker Desktop must be running.
+
 The order is:
 
 1. Save the old results.
@@ -14,23 +17,22 @@ The order is:
 and the FileBox files in `emptyDir`.** Saved files in the project folder stay.
 SecObserve runs in Docker Compose. A new kind cluster does not remove it.
 
-Download the tool images and databases before you record the video. In the
-video, show the results of steps 3 to 7, the Falco event and the SecObserve
-import. Run the main commands in terminal 1. The `demo_dir` variable must stay
-in this terminal until the end. Terminals 2 and 3 are for `port-forward`.
-Terminal 4 records the Falco logs.
+Download the tool images and databases before the first run. Run the main
+commands in terminal 1. The `run_dir` variable must stay in this terminal
+until the end. Terminals 2 and 3 are for `port-forward`. Terminal 4 saves the
+Falco logs.
 
 In a new terminal, set the report folder again:
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
 mkdir -p reports
-demo_dir=$(mktemp -d "$PWD/reports/video-XXXXXXXX")
-printf 'Report folder for this terminal: %s\n' "$demo_dir"
+run_dir=$(mktemp -d "$PWD/reports/run-XXXXXXXX")
+printf 'Report folder for this terminal: %s\n' "$run_dir"
 ```
 
-To use an old folder, set `demo_dir` to its full path instead of using
-`mktemp`. An empty `$demo_dir` turns `"$demo_dir/operator-vulnerabilityreports.yaml"`
+To use an old folder, set `run_dir` to its full path instead of using
+`mktemp`. An empty `$run_dir` turns `"$run_dir/operator-vulnerabilityreports.yaml"`
 into `/operator-vulnerabilityreports.yaml`. That causes `Permission denied`.
 Do not use `sudo` for this.
 
@@ -52,9 +54,9 @@ grype version
 python3 --version
 
 mkdir -p reports
-demo_dir=$(mktemp -d "$PWD/reports/video-XXXXXXXX")
-printf 'Report folder for this demo: %s\n' "$demo_dir"
-date -Iseconds > "$demo_dir/started-at.txt"
+run_dir=$(mktemp -d "$PWD/reports/run-XXXXXXXX")
+printf 'Run folder: %s\n' "$run_dir"
+date -Iseconds > "$run_dir/started-at.txt"
 ```
 
 If a command is missing or Docker is down, fix it before you go on.
@@ -92,20 +94,20 @@ Save the objects and reports if the old cluster still exists:
   if kind get clusters | grep -Fxq security-lab; then
     kubectl --context kind-security-lab -n security-lab \
       get deployments,services,networkpolicies -o yaml \
-      > "$demo_dir/before-workloads.yaml"
+      > "$run_dir/before-workloads.yaml"
 
     if kubectl --context kind-security-lab get crd \
       vulnerabilityreports.aquasecurity.github.io >/dev/null 2>&1; then
       kubectl --context kind-security-lab -n security-lab \
         get vulnerabilityreports -o yaml \
-        > "$demo_dir/before-vulnerabilityreports.yaml"
+        > "$run_dir/before-vulnerabilityreports.yaml"
     fi
 
     if kubectl --context kind-security-lab get crd \
       configauditreports.aquasecurity.github.io >/dev/null 2>&1; then
       kubectl --context kind-security-lab -n security-lab \
         get configauditreports -o yaml \
-        > "$demo_dir/before-configauditreports.yaml"
+        > "$run_dir/before-configauditreports.yaml"
     fi
   fi
 )
@@ -152,7 +154,7 @@ Wait for a node with status `Ready`.
 
 kubectl --context kind-security-lab -n security-lab get deployments,pods,services
 docker image inspect filebox:vuln filebox:safe \
-  --format '{{.RepoTags}} {{.Id}}' > "$demo_dir/images.txt"
+  --format '{{.RepoTags}} {{.Id}}' > "$run_dir/images.txt"
 ```
 
 Both Deployments must be ready. `imagePullPolicy: Never` needs the images in
@@ -171,10 +173,6 @@ kubectl --context kind-security-lab -n security-lab get deployments \
 You should see `100m`, `500m`, `64Mi`, `256Mi` for safe and `<none>` for vuln.
 Both versions use UID `65532`, a read-only root file system and no privilege
 escalation.
-
-What to say: "`demo-safe` is the fixed version of `demo-vuln`. We removed the
-old package. We added input checks and resource limits. Both versions run
-together for comparison."
 
 ## 4. Install Trivy Operator again
 
@@ -212,14 +210,14 @@ get all reports in the namespace without fixed hashes:
 ```bash
 (
   set -eu
-  : "${demo_dir:?Set demo_dir in this terminal first}"
-  test -d "$demo_dir"
+  : "${run_dir:?Set run_dir in this terminal first}"
+  test -d "$run_dir"
   kubectl --context kind-security-lab -n security-lab get vulnerabilityreports \
-    -o yaml > "$demo_dir/operator-vulnerabilityreports.yaml"
+    -o yaml > "$run_dir/operator-vulnerabilityreports.yaml"
   kubectl --context kind-security-lab -n security-lab get configauditreports \
-    -o yaml > "$demo_dir/operator-configauditreports.yaml"
+    -o yaml > "$run_dir/operator-configauditreports.yaml"
 
-  less "$demo_dir/operator-vulnerabilityreports.yaml"
+  less "$run_dir/operator-vulnerabilityreports.yaml"
 )
 ```
 
@@ -231,7 +229,7 @@ are gone after the check.
 Counts depend on the database. In the first saved run, Operator showed 2 HIGH
 and 10 UNKNOWN for vuln. It showed 0 HIGH and 8 UNKNOWN for safe. The `rootfs`
 mode also sees the scanner binary. The common UNKNOWN findings are explained
-in the README. In the video, use the real result. Do not treat UNKNOWN as low
+in the README. Use the result from the current run. Do not treat UNKNOWN as low
 risk.
 
 ## 5. Install Falco again
@@ -272,23 +270,23 @@ passes:
 ```bash
 (
   set -euo pipefail
-  : "${demo_dir:?Set demo_dir in this terminal first}"
-  test -d "$demo_dir"
+  : "${run_dir:?Set run_dir in this terminal first}"
+  test -d "$run_dir"
   kubescape scan control C-0270,C-0271 \
     --kube-context kind-security-lab \
     --include-namespaces security-lab \
     --keep-local --view control --verbose=false --format json \
-    --output "$demo_dir/kubescape-cpu-memory.json"
-  python3 -m json.tool "$demo_dir/kubescape-cpu-memory.json" > /dev/null
-  printf 'Checked JSON: %s\n' "$demo_dir/kubescape-cpu-memory.json"
+    --output "$run_dir/kubescape-cpu-memory.json"
+  python3 -m json.tool "$run_dir/kubescape-cpu-memory.json" > /dev/null
+  printf 'Checked JSON: %s\n' "$run_dir/kubescape-cpu-memory.json"
 
   kubescape scan framework nsa \
     --kube-context kind-security-lab \
     --include-namespaces security-lab \
     --keep-local --view control --verbose=false --format json \
-    --output "$demo_dir/kubescape-nsa.json"
-  python3 -m json.tool "$demo_dir/kubescape-nsa.json" > /dev/null
-  printf 'Checked JSON: %s\n' "$demo_dir/kubescape-nsa.json"
+    --output "$run_dir/kubescape-nsa.json"
+  python3 -m json.tool "$run_dir/kubescape-nsa.json" > /dev/null
+  printf 'Checked JSON: %s\n' "$run_dir/kubescape-nsa.json"
 )
 
 kubectl --context kind-security-lab -n security-lab get deployments \
@@ -305,10 +303,6 @@ You should see `C-0270` and `C-0271` pass for `demo-safe`. They still fail for
 `demo-vuln`. This checks the live cluster after the manifest change. The other
 NSA findings, such as the kind RBAC findings, are a separate topic. If the
 report is `degraded` or has skipped checks, say so on screen.
-
-What to say: "In the first report, both Deployments had no limits. I added
-requests and limits to safe. I deployed the app again and ran the check again.
-The result shows if these two findings are fixed."
 
 ## 7. Show the app and scan the images directly
 
@@ -332,18 +326,18 @@ In terminal 1:
 curl -fsS --max-time 10 http://127.0.0.1:8081/version
 curl -fsS --max-time 10 http://127.0.0.1:8082/version
 
-printf 'FileBox video demo\n' > "$demo_dir/hello.txt"
+printf 'FileBox lab run\n' > "$run_dir/hello.txt"
 curl -fsS --max-time 10 \
-  -F "file=@$demo_dir/hello.txt" -F 'name=hello-video.txt' \
+  -F "file=@$run_dir/hello.txt" -F 'name=hello-upload.txt' \
   http://127.0.0.1:8082/upload
 curl -fsS --max-time 10 http://127.0.0.1:8082/files
 curl -fsS --max-time 10 \
-  'http://127.0.0.1:8082/download?file=hello-video.txt' \
-  -o "$demo_dir/downloaded.txt"
-cmp "$demo_dir/hello.txt" "$demo_dir/downloaded.txt" && printf 'File content matches\n'
+  'http://127.0.0.1:8082/download?file=hello-upload.txt' \
+  -o "$run_dir/downloaded.txt"
+cmp "$run_dir/hello.txt" "$run_dir/downloaded.txt" && printf 'File content matches\n'
 
 curl -sS --max-time 10 -w '\nHTTP %{http_code}\n' \
-  -F "file=@$demo_dir/hello.txt" -F 'name=report:final.txt' \
+  -F "file=@$run_dir/hello.txt" -F 'name=report:final.txt' \
   http://127.0.0.1:8082/upload
 ```
 
@@ -352,10 +346,10 @@ You should see a normal upload work. A bad name gives HTTP `400` and
 `http://127.0.0.1:8082/`.
 
 For a direct Docker image scan, define this function in terminal 1. It avoids
-a Trivy CLI install in WSL. Download the database before you record:
+a Trivy CLI install in WSL. Download the database before the run:
 
 ```bash
-trivy_demo() {
+trivy_lab() {
   docker run --rm \
     -v /var/run/docker.sock:/var/run/docker.sock \
     -v filebox-trivy-cache:/root/.cache/ \
@@ -364,16 +358,16 @@ trivy_demo() {
     mirror.gcr.io/aquasec/trivy:0.77.0 "$@"
 }
 
-trivy_demo image --download-db-only --no-progress
+trivy_lab image --download-db-only --no-progress
 
 for variant in vuln safe; do
   scan_exit=0
-  trivy_demo image --quiet --image-src docker --scanners vuln \
+  trivy_lab image --quiet --image-src docker --scanners vuln \
     --severity HIGH,CRITICAL --exit-code 1 "filebox:$variant" || scan_exit=$?
   printf '%s: check code %s\n' "$variant" "$scan_exit"
 done
 
-trivy_demo config --quiet ./k8s
+trivy_lab config --quiet ./k8s
 ```
 
 With HIGH or CRITICAL findings, the code is `1`. With no findings, the code is
@@ -428,7 +422,7 @@ safe `scratch` image has no `/bin/sh`.
 ## 9. Syft, Grype, Trivy, Falco and Kubescape to SecObserve
 
 SecObserve is a separate install. If you need to start the existing Compose
-stack, do it before the recording and wait for the web page:
+stack, start it before the run and wait for the web page:
 
 ```bash
 # Run these lines in your SecObserve folder.
@@ -439,7 +433,7 @@ docker compose ps
 Open `http://secobserve.localhost`. You need the products `FileBox-vuln`,
 `FileBox-safe`, `FileBox-runtime` and `FileBox-config`, plus a **User API token**
 with import rights in all four products. If they exist, use them. In terminal 1
-enter the token before you record. The input is hidden:
+enter the token before the run. The input is hidden:
 
 ```bash
 read -rsp 'SecObserve User API token: ' SO_API_TOKEN
@@ -447,7 +441,7 @@ printf '\n'
 export SO_API_TOKEN
 ```
 
-During the recording, run:
+To scan and upload, run:
 
 ```bash
 python3 scripts/scan_secobserve.py --upload
@@ -494,39 +488,34 @@ properties.
 Trivy in SecObserve is a direct Docker image scan. The Operator YAML and
 Kubescape data stay separate in the run reports. Grype and Trivy can report
 the same CVE. Do not add their counts. The two image products show the
-comparison. This demo does not show an automatic move of old findings from one
+comparison. This run does not show an automatic move of old findings from one
 product to `Resolved`.
 
-## 10. End the recording
+## 10. Save the final state
 
 In terminal 1:
 
 ```bash
 (
   set -eu
-  : "${demo_dir:?Set demo_dir in this terminal first}"
-  test -d "$demo_dir"
+  : "${run_dir:?Set run_dir in this terminal first}"
+  test -d "$run_dir"
   kubectl --context kind-security-lab -n security-lab \
-    get deployments -o yaml > "$demo_dir/deployments.yaml"
+    get deployments -o yaml > "$run_dir/deployments.yaml"
   kubectl --context kind-security-lab -n security-lab \
-    get vulnerabilityreports -o yaml > "$demo_dir/operator-vulnerabilityreports.yaml"
+    get vulnerabilityreports -o yaml > "$run_dir/operator-vulnerabilityreports.yaml"
   kubectl --context kind-security-lab -n security-lab \
-    get configauditreports -o yaml > "$demo_dir/operator-configauditreports.yaml"
-  date -Iseconds > "$demo_dir/finished-at.txt"
-  ls -lh "$demo_dir"
+    get configauditreports -o yaml > "$run_dir/operator-configauditreports.yaml"
+  date -Iseconds > "$run_dir/finished-at.txt"
+  ls -lh "$run_dir"
 )
 unset SO_API_TOKEN
 ```
 
-The main reports are in `$demo_dir`. The Falco event is in `$falco_dir` in
+The main reports are in `$run_dir`. The Falco event is in `$falco_dir` in
 terminal 4. The SBOMs and import results are in the folder printed by the
 script. Stop both `port-forward` commands with `Ctrl+C`. The cluster can stay
-running after the demo.
-
-What to say: "We compared the first FileBox and the fixed FileBox. We checked
-image CVEs, fixed the resource limits and ran the config check again. Falco
-found a test shell. The SBOMs, Grype and Trivy results, Falco event and
-Kubescape findings are in SecObserve."
+running after the run.
 
 ## If something fails
 
@@ -537,9 +526,9 @@ Kubescape findings are in SecObserve."
   operator does not mean the scan is done.
 - No Falco alert: start the log record before the event. Use `exec -it`. Check
   the `falco` container. Do not filter out priority `Notice`.
-- `trivy_demo: command not found`: define the function from step 7 in this
+- `trivy_lab: command not found`: define the function from step 7 in this
   terminal.
-- `Permission denied` for `/operator-*.yaml`: `$demo_dir` is empty. Set the
+- `Permission denied` for `/operator-*.yaml`: `$run_dir` is empty. Set the
   folder in this terminal with the block at the top of this file.
 - Kubescape fails in `shortFormatResource`: use the JSON commands from step 6
   with `--view control --verbose=false`. Make the report again after a crash.

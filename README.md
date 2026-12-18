@@ -557,7 +557,7 @@ python3 scripts/scan_secobserve.py --upload \
   --falco-report reports/falco-1nAgR5at/falco-alerts.jsonl
 ```
 
-For the demo use the JSONL from the current Falco record. If the file is
+For a full run use the JSONL from the current Falco log. If the file is
 missing, the script prints a message and skips Falco. An empty or broken JSONL
 stops the run. Use `--skip-falco` or `--skip-trivy` to leave out a tool in a new
 run. `--falco-product NAME` changes the product for runtime events.
@@ -685,7 +685,7 @@ both versions and path checks in `demo-safe`. See
 ## Project documents
 
 - [Final report](REPORT.md)
-- [Demo script](docs/DEMO.md)
+- [Full lab runbook](docs/DEMO.md)
 - [Project description](docs/PROJECT.md)
 - [Test guide](tests/README.md)
 
