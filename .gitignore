@@ -29,6 +29,8 @@ htmlcov/
 
 # Local generated output
 reports/secobserve-*/
+reports/run-*/
+reports/falco-*/
 reports/video-*/
 tmp/
 temp/
