@@ -3,7 +3,7 @@
 ## Links
 
 - Application repository: <https://github.com/Retr0-46/vulnerable-pod>
-- Docker Hub image repository: **TODO: add the public Docker Hub URL for the `vuln` and `safe` tags**.
+- Docker Hub images: <https://hub.docker.com/r/krojiak/vulnerable-pod> with tags `vuln` and `safe`.
 - Demo video: **TODO: add the final video URL**.
 - Step-by-step demo guide: [`docs/DEMO.md`](docs/DEMO.md)
 
