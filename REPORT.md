@@ -206,4 +206,4 @@ A clean result from one scanner does not prove that an image has no risk, and th
 
 ### Next steps
 
-The next steps are to find which binary made the Unknown records and to measure CPU and memory use with many uploads at the same time. Falco events can also move from saved files to a live stream.
+The next steps are to identify the source of the remaining Unknown records and to test CPU and memory use with many uploads at the same time. Falco events could also be sent as a live stream instead of saved files.
