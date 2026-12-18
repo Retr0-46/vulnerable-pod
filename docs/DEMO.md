@@ -1,8 +1,6 @@
 # FileBox security lab full run
 
-This guide rebuilds the lab and runs the full cycle: build, deploy, scan,
-trigger a runtime event and import the reports into SecObserve. Run the
-commands in **Ubuntu on WSL2**. Docker Desktop must be running.
+This guide rebuilds the lab and runs the full cycle: build, deploy, scan, trigger a runtime event and import the reports into SecObserve. Run the commands in **Ubuntu on WSL2**. Docker Desktop must be running.
 
 The order is:
 
@@ -13,14 +11,9 @@ The order is:
 5. Check the fixes.
 6. Upload Syft, Grype, Trivy, Falco and Kubescape data to SecObserve.
 
-**Step 2 deletes the `security-lab` cluster. It deletes the cluster resources
-and the FileBox files in `emptyDir`.** Saved files in the project folder stay.
-SecObserve runs in Docker Compose. A new kind cluster does not remove it.
+**Step 2 deletes the `security-lab` cluster. It deletes the cluster resources and the FileBox files in `emptyDir`.** Saved files in the project folder stay. SecObserve runs in Docker Compose. A new kind cluster does not remove it.
 
-Download the tool images and databases before the first run. Run the main
-commands in terminal 1. The `run_dir` variable must stay in this terminal
-until the end. Terminals 2 and 3 are for `port-forward`. Terminal 4 saves the
-Falco logs.
+Download the tool images and databases before the first run. Run the main commands in terminal 1. The `run_dir` variable must stay in this terminal until the end. Terminals 2 and 3 are for `port-forward`. Terminal 4 saves the Falco logs.
 
 In a new terminal, set the report folder again:
 
@@ -31,15 +24,11 @@ run_dir=$(mktemp -d "$PWD/reports/run-XXXXXXXX")
 printf 'Report folder for this terminal: %s\n' "$run_dir"
 ```
 
-To use an old folder, set `run_dir` to its full path instead of using
-`mktemp`. An empty `$run_dir` turns `"$run_dir/operator-vulnerabilityreports.yaml"`
-into `/operator-vulnerabilityreports.yaml`. That causes `Permission denied`.
-Do not use `sudo` for this.
+To use an old folder, set `run_dir` to its full path instead of using `mktemp`. An empty `$run_dir` turns `"$run_dir/operator-vulnerabilityreports.yaml"` into `/operator-vulnerabilityreports.yaml`. That causes `Permission denied`. Do not use `sudo` for this.
 
 ## 0. Check the tools and make a report folder
 
-You need `docker`, `kind`, `kubectl`, `helm`, `kubescape`, `syft`, `grype`
-and `python3`.
+You need `docker`, `kind`, `kubectl`, `helm`, `kubescape`, `syft`, `grype` and `python3`.
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
@@ -81,10 +70,7 @@ Look at the file before you deploy:
 cat k8s/safe-deployment.yaml
 ```
 
-`100m` is a request for 0.1 CPU. `500m` is a limit of 0.5 CPU. The memory
-limit is 256 MiB. These are starting values for the lab. `demo-vuln` has no
-resource settings. It stays as the old version for comparison with the fixed
-`demo-safe`.
+`100m` is a request for 0.1 CPU. `500m` is a limit of 0.5 CPU. The memory limit is 256 MiB. These are starting values for the lab. `demo-vuln` has no resource settings. It stays as the old version for comparison with the fixed `demo-safe`.
 
 Save the objects and reports if the old cluster still exists:
 
@@ -113,15 +99,11 @@ Save the objects and reports if the old cluster still exists:
 )
 ```
 
-Check the saved files. If a copy fails, fix it before you delete the cluster.
-The first saved Kubescape result is
-[`reports/static-LkOepYGv/kubescape-nsa.txt`](../reports/static-LkOepYGv/kubescape-nsa.txt).
-In that report, both Deployments had no CPU and memory limits.
+Check the saved files. If a copy fails, fix it before you delete the cluster. The first saved Kubescape result is [`reports/static-LkOepYGv/kubescape-nsa.txt`](../reports/static-LkOepYGv/kubescape-nsa.txt). In that report, both Deployments had no CPU and memory limits.
 
 ## 2. Rebuild the cluster
 
-Stop the old `port-forward` commands and log readers with `Ctrl+C` in their
-terminals. Run this block only for a full rebuild:
+Stop the old `port-forward` commands and log readers with `Ctrl+C` in their terminals. Run this block only for a full rebuild:
 
 ```bash
 (
@@ -157,8 +139,7 @@ docker image inspect filebox:vuln filebox:safe \
   --format '{{.RepoTags}} {{.Id}}' > "$run_dir/images.txt"
 ```
 
-Both Deployments must be ready. `imagePullPolicy: Never` needs the images in
-the kind nodes before the Pods start.
+Both Deployments must be ready. `imagePullPolicy: Never` needs the images in the kind nodes before the Pods start.
 
 Show the resource settings and security settings:
 
@@ -170,9 +151,7 @@ kubectl --context kind-security-lab -n security-lab get deployments \
   -o 'custom-columns=NAME:.metadata.name,UID:.spec.template.spec.securityContext.runAsUser,READONLY_ROOT:.spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem,PRIVILEGE_ESCALATION:.spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation'
 ```
 
-You should see `100m`, `500m`, `64Mi`, `256Mi` for safe and `<none>` for vuln.
-Both versions use UID `65532`, a read-only root file system and no privilege
-escalation.
+You should see `100m`, `500m`, `64Mi`, `256Mi` for safe and `<none>` for vuln. Both versions use UID `65532`, a read-only root file system and no privilege escalation.
 
 ## 4. Install Trivy Operator again
 
@@ -193,8 +172,7 @@ escalation.
 kubectl --context kind-security-lab -n trivy-system get pods,jobs
 ```
 
-The first scan can take some minutes. A ready operator does not mean the
-reports are ready. Run these commands again until reports appear:
+The first scan can take some minutes. A ready operator does not mean the reports are ready. Run these commands again until reports appear:
 
 ```bash
 kubectl --context kind-security-lab -n security-lab get vulnerabilityreports \
@@ -204,8 +182,7 @@ kubectl --context kind-security-lab -n security-lab get configauditreports \
   -o 'custom-columns=NAME:.metadata.name,HIGH:.report.summary.highCount,MEDIUM:.report.summary.mediumCount,LOW:.report.summary.lowCount'
 ```
 
-Save the full reports. ReplicaSet names change after a rebuild. These commands
-get all reports in the namespace without fixed hashes:
+Save the full reports. ReplicaSet names change after a rebuild. These commands get all reports in the namespace without fixed hashes:
 
 ```bash
 (
@@ -221,16 +198,9 @@ get all reports in the namespace without fixed hashes:
 )
 ```
 
-In `less`: use `/golang.org/x/text` to search, `n` for the next match and `q`
-to quit. Show the component, installed version, CVE, severity and fixed
-version. The scan Jobs are deleted when they finish. It is normal that they
-are gone after the check.
+In `less`: use `/golang.org/x/text` to search, `n` for the next match and `q` to quit. Show the component, installed version, CVE, severity and fixed version. The scan Jobs are deleted when they finish. It is normal that they are gone after the check.
 
-Counts depend on the database. In the first saved run, Operator showed 2 HIGH
-and 10 UNKNOWN for vuln. It showed 0 HIGH and 8 UNKNOWN for safe. The `rootfs`
-mode also sees the scanner binary. The common UNKNOWN findings are explained
-in the README. Use the result from the current run. Do not treat UNKNOWN as low
-risk.
+Counts depend on the database. In the first saved run, Operator showed 2 HIGH and 10 UNKNOWN for vuln. It showed 0 HIGH and 8 UNKNOWN for safe. The `rootfs` mode also sees the scanner binary. The common UNKNOWN findings are explained in the README. Use the result from the current run. Do not treat UNKNOWN as low risk.
 
 ## 5. Install Falco again
 
@@ -260,12 +230,7 @@ kubectl --context kind-security-lab -n falco logs daemonset/falco -c falco --tai
 
 ## 6. Run Kubescape again to check the resource fix
 
-Use terminal 1. First save the limit checks to JSON. Then save the full NSA
-report. In Kubescape `v4.0.21`, the detailed table can fail with
-`panic: interface conversion: interface {} is nil, not string` in
-`shortFormatResource`. Use JSON, view `control` and turn off verbose mode.
-Print the success message only after the command ends and the JSON check
-passes:
+Use terminal 1. First save the limit checks to JSON. Then save the full NSA report. In Kubescape `v4.0.21`, the detailed table can fail with `panic: interface conversion: interface {} is nil, not string` in `shortFormatResource`. Use JSON, view `control` and turn off verbose mode. Print the success message only after the command ends and the JSON check passes:
 
 ```bash
 (
@@ -293,16 +258,9 @@ kubectl --context kind-security-lab -n security-lab get deployments \
   -o 'custom-columns=NAME:.metadata.name,CPU_LIMIT:.spec.template.spec.containers[*].resources.limits.cpu,MEMORY_LIMIT:.spec.template.spec.containers[*].resources.limits.memory'
 ```
 
-The last command shows the limits on the live Deployments. The check result
-is in the Kubescape JSON. The warning `failed to get CRD security exceptions`
-means the exceptions CRD is not installed. The scanner still uses its main
-exceptions. This warning is separate from the table crash. A zero-length file
-after a `panic` is not a ready report.
+The last command shows the limits on the live Deployments. The check result is in the Kubescape JSON. The warning `failed to get CRD security exceptions` means the exceptions CRD is not installed. The scanner still uses its main exceptions. This warning is separate from the table crash. A zero-length file after a `panic` is not a ready report.
 
-You should see `C-0270` and `C-0271` pass for `demo-safe`. They still fail for
-`demo-vuln`. This checks the live cluster after the manifest change. The other
-NSA findings, such as the kind RBAC findings, are a separate topic. If the
-report is `degraded` or has skipped checks, say so on screen.
+You should see `C-0270` and `C-0271` pass for `demo-safe`. They still fail for `demo-vuln`. This checks the live cluster after the manifest change. The other NSA findings, such as the kind RBAC findings, are a separate topic. If the report is `degraded` or has skipped checks, say so on screen.
 
 ## 7. Show the app and scan the images directly
 
@@ -341,12 +299,9 @@ curl -sS --max-time 10 -w '\nHTTP %{http_code}\n' \
   http://127.0.0.1:8082/upload
 ```
 
-You should see a normal upload work. A bad name gives HTTP `400` and
-`invalid file name`. In a browser, open `http://127.0.0.1:8081/` and
-`http://127.0.0.1:8082/`.
+You should see a normal upload work. A bad name gives HTTP `400` and `invalid file name`. In a browser, open `http://127.0.0.1:8081/` and `http://127.0.0.1:8082/`.
 
-For a direct Docker image scan, define this function in terminal 1. It avoids
-a Trivy CLI install in WSL. Download the database before the run:
+For a direct Docker image scan, define this function in terminal 1. It avoids a Trivy CLI install in WSL. Download the database before the run:
 
 ```bash
 trivy_lab() {
@@ -370,9 +325,7 @@ done
 trivy_lab config --quiet ./k8s
 ```
 
-With HIGH or CRITICAL findings, the code is `1`. With no findings, the code is
-`0`. Also check the error text. The safe image should have no CPU or memory
-request and limit findings. A CVE scan does not test the HTTP logic fixes.
+With HIGH or CRITICAL findings, the code is `1`. With no findings, the code is `0`. Also check the error text. The safe image should have no CPU or memory request and limit findings. A CVE scan does not test the HTTP logic fixes.
 
 ## 8. Trigger and save a Falco runtime alert
 
@@ -404,8 +357,7 @@ id
 exit
 ```
 
-Wait for `Terminal shell in container` in terminal 4. Stop the log record with
-`Ctrl+C`. In the same terminal 4, save only the JSON events:
+Wait for `Terminal shell in container` in terminal 4. Stop the log record with `Ctrl+C`. In the same terminal 4, save only the JSON events:
 
 ```bash
 grep -E '^[[:space:]]*\{.*"rule"[[:space:]]*:[[:space:]]*"Terminal shell in container"' \
@@ -415,14 +367,11 @@ wc -l "$falco_dir/falco-alerts.jsonl"
 python3 -m json.tool --json-lines "$falco_dir/falco-alerts.jsonl"
 ```
 
-Show the rule, time, priority, command, UID, namespace and Pod. The priority of
-this rule is `Notice`. Falco sends an alert. It does not block the process. The
-safe `scratch` image has no `/bin/sh`.
+Show the rule, time, priority, command, UID, namespace and Pod. The priority of this rule is `Notice`. Falco sends an alert. It does not block the process. The safe `scratch` image has no `/bin/sh`.
 
 ## 9. Syft, Grype, Trivy, Falco and Kubescape to SecObserve
 
-SecObserve is a separate install. If you need to start the existing Compose
-stack, start it before the run and wait for the web page:
+SecObserve is a separate install. If you need to start the existing Compose stack, start it before the run and wait for the web page:
 
 ```bash
 # Run these lines in your SecObserve folder.
@@ -430,10 +379,7 @@ docker compose up -d
 docker compose ps
 ```
 
-Open `http://secobserve.localhost`. You need the products `FileBox-vuln`,
-`FileBox-safe`, `FileBox-runtime` and `FileBox-config`, plus a **User API token**
-with import rights in all four products. If they exist, use them. In terminal 1
-enter the token before the run. The input is hidden:
+Open `http://secobserve.localhost`. You need the products `FileBox-vuln`, `FileBox-safe`, `FileBox-runtime` and `FileBox-config`, plus a **User API token** with import rights in all four products. If they exist, use them. In terminal 1 enter the token before the run. The input is hidden:
 
 ```bash
 read -rsp 'SecObserve User API token: ' SO_API_TOKEN
@@ -447,49 +393,22 @@ To scan and upload, run:
 python3 scripts/scan_secobserve.py --upload
 ```
 
-The script makes new SBOMs, Grype and Trivy reports **for both images** and
-uploads them to the right products. Trivy runs in Docker. You do not need the
-CLI in WSL. Falco comes from the newest `reports/falco-*/falco-alerts.jsonl`.
-Check the printed path. It must point to the file from step 8. The `$falco_dir`
-variable stays in terminal 4. To select the file by hand, run this there:
+The script makes new SBOMs, Grype and Trivy reports **for both images** and uploads them to the right products. Trivy runs in Docker. You do not need the CLI in WSL. Falco comes from the newest `reports/falco-*/falco-alerts.jsonl`. Check the printed path. It must point to the file from step 8. The `$falco_dir` variable stays in terminal 4. To select the file by hand, run this there:
 
 ```bash
 python3 scripts/scan_secobserve.py --upload \
   --falco-report "$falco_dir/falco-alerts.jsonl"
 ```
 
-Use one of the two run options. The second terminal asks for the token with
-hidden input if `SO_API_TOKEN` is not set there. The script prints its own
-report folder and the API responses. If the upload fails, use `--upload-only`
-with the path to the finished run, as shown in the README. Kubescape is read
-from the newest `reports/**/kubescape-nsa.json`. To select a file, add
-`--kubescape-report PATH`. For the new cluster, use the file from step 6.
-Uploaded Kubescape findings go to product `FileBox-config` with service
-`kubescape`.
+Use one of the two run options. The second terminal asks for the token with hidden input if `SO_API_TOKEN` is not set there. The script prints its own report folder and the API responses. If the upload fails, use `--upload-only` with the path to the finished run, as shown in the README. Kubescape is read from the newest `reports/**/kubescape-nsa.json`. To select a file, add `--kubescape-report PATH`. For the new cluster, use the file from step 6. Uploaded Kubescape findings go to product `FileBox-config` with service `kubescape`.
 
-In the web UI, compare the components and observations of the products. Open a
-finding for `golang.org/x/text`. Check the severity, version and fix. In the
-first run Grype found 13 High rows for vuln and 0 for safe. Show the current
-result. 13 rows are not 13 unique CVEs.
+In the web UI, compare the components and observations of the products. Open a finding for `golang.org/x/text`. Check the severity, version and fix. In the first run Grype found 13 High rows for vuln and 0 for safe. Show the current result. 13 rows are not 13 unique CVEs.
 
-In `FileBox-runtime`, open the `Terminal shell in container` event. It shows
-scanner `Falco runtime adapter`, severity `Low`, original priority `Notice`,
-time, command and Pod in the description and evidence. This uses our JSONL to
-SARIF adapter because there is no built-in Falco parser. Each alert is
-uploaded as its own file with a stable ID. A later log sample does not close
-older events.
+In `FileBox-runtime`, open the `Terminal shell in container` event. It shows scanner `Falco runtime adapter`, severity `Low`, original priority `Notice`, time, command and Pod in the description and evidence. This uses our JSONL to SARIF adapter because there is no built-in Falco parser. Each alert is uploaded as its own file with a stable ID. A later log sample does not close older events.
 
-In `FileBox-config`, open the Kubescape findings. The scanner is
-`Kubescape config adapter`. The product shows the failed controls from the
-saved Kubescape report. Critical and High findings show as High. Medium shows
-as Medium. Low shows as Low. The original control data stays in the result
-properties.
+In `FileBox-config`, open the Kubescape findings. The scanner is `Kubescape config adapter`. The product shows the failed controls from the saved Kubescape report. Critical and High findings show as High. Medium shows as Medium. Low shows as Low. The original control data stays in the result properties.
 
-Trivy in SecObserve is a direct Docker image scan. The Operator YAML and
-Kubescape data stay separate in the run reports. Grype and Trivy can report
-the same CVE. Do not add their counts. The two image products show the
-comparison. This run does not show an automatic move of old findings from one
-product to `Resolved`.
+Trivy in SecObserve is a direct Docker image scan. The Operator YAML and Kubescape data stay separate in the run reports. Grype and Trivy can report the same CVE. Do not add their counts. The two image products show the comparison. This run does not show an automatic move of old findings from one product to `Resolved`.
 
 ## 10. Save the final state
 
@@ -512,30 +431,18 @@ In terminal 1:
 unset SO_API_TOKEN
 ```
 
-The main reports are in `$run_dir`. The Falco event is in `$falco_dir` in
-terminal 4. The SBOMs and import results are in the folder printed by the
-script. Stop both `port-forward` commands with `Ctrl+C`. The cluster can stay
-running after the run.
+The main reports are in `$run_dir`. The Falco event is in `$falco_dir` in terminal 4. The SBOMs and import results are in the folder printed by the script. Stop both `port-forward` commands with `Ctrl+C`. The cluster can stay running after the run.
 
 ## If something fails
 
 - `ErrImageNeverPull`: run `kind load docker-image` from step 3 again.
-- `connection refused`: check that the Deployment is ready and the
-  `port-forward` commands are running.
-- No Trivy reports: check the scan Job and the database download. A ready
-  operator does not mean the scan is done.
-- No Falco alert: start the log record before the event. Use `exec -it`. Check
-  the `falco` container. Do not filter out priority `Notice`.
-- `trivy_lab: command not found`: define the function from step 7 in this
-  terminal.
-- `Permission denied` for `/operator-*.yaml`: `$run_dir` is empty. Set the
-  folder in this terminal with the block at the top of this file.
-- Kubescape fails in `shortFormatResource`: use the JSON commands from step 6
-  with `--view control --verbose=false`. Make the report again after a crash.
-  Do not use an empty file.
-- CPU or memory is still missing on safe: check `k8s/safe-deployment.yaml`.
-  Run `kubectl --context kind-security-lab apply -f k8s/safe-deployment.yaml`
-  and wait for the rollout. This replaces the Pod and clears its `emptyDir`.
+- `connection refused`: check that the Deployment is ready and the `port-forward` commands are running.
+- No Trivy reports: check the scan Job and the database download. A ready operator does not mean the scan is done.
+- No Falco alert: start the log record before the event. Use `exec -it`. Check the `falco` container. Do not filter out priority `Notice`.
+- `trivy_lab: command not found`: define the function from step 7 in this terminal.
+- `Permission denied` for `/operator-*.yaml`: `$run_dir` is empty. Set the folder in this terminal with the block at the top of this file.
+- Kubescape fails in `shortFormatResource`: use the JSON commands from step 6 with `--view control --verbose=false`. Make the report again after a crash. Do not use an empty file.
+- CPU or memory is still missing on safe: check `k8s/safe-deployment.yaml`. Run `kubectl --context kind-security-lab apply -f k8s/safe-deployment.yaml` and wait for the rollout. This replaces the Pod and clears its `emptyDir`.
 
 ```bash
 kubectl --context kind-security-lab -n security-lab get pods
@@ -548,8 +455,4 @@ kubectl --context kind-security-lab -n falco \
   logs daemonset/falco -c falco --tail=50
 ```
 
-More help: [project results and limits](../README.md),
-[kind](https://kind.sigs.k8s.io/docs/user/quick-start/),
-[Kubernetes resources](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/),
-[Falco Helm](https://falco.org/docs/setup/kubernetes/),
-[Trivy report formats](https://trivy.dev/docs/latest/configuration/reporting/).
+More help: [project results and limits](../README.md), [kind](https://kind.sigs.k8s.io/docs/user/quick-start/), [Kubernetes resources](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/), [Falco Helm](https://falco.org/docs/setup/kubernetes/), [Trivy report formats](https://trivy.dev/docs/latest/configuration/reporting/).
