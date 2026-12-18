@@ -50,10 +50,13 @@ with `16ca8409` for `filebox:vuln` and `13f0ded9` for `filebox:safe`.
 
 ### Setup evidence
 
-- [kind cluster creation](screenshots/create_kb_cluster.png)
-- [FileBox Pods and resource settings](screenshots/created_filebox_pods.png)
-- [FileBox and Trivy Operator Pods](<screenshots/trivy_vuln_safe pods.png>)
-- [Falco install](screenshots/falco.png)
+![kind cluster creation](screenshots/create_kb_cluster.png)
+
+![FileBox Pods and resource settings](screenshots/created_filebox_pods.png)
+
+![FileBox and Trivy Operator Pods](<screenshots/trivy_vuln_safe pods.png>)
+
+![Falco install](screenshots/falco.png)
 
 The full lab runbook is in [`docs/DEMO.md`](docs/DEMO.md).
 
@@ -228,16 +231,24 @@ stay in the result properties and message.
 SecObserve contains observations from the Grype, Trivy, Falco and Kubescape
 import paths. These screenshots show the image findings:
 
-- [Grype findings in SecObserve](screenshots/SecObserve_imported_reports.png)
-  shows High observations for `FileBox-vuln`, such as
-  `golang.org/x/text:v0.3.5` and BusyBox packages.
-- [Trivy findings in SecObserve](screenshots/SecObserve_trivy_reports.png)
-  shows High observations with scanner `trivy`.
-- [Grype and Trivy in one view](screenshots/SecObserve_trivy_grype.png) shows
-  both scanner names in the same SecObserve list.
-- [Open CVE detail](screenshots/SecObserve_CVE.png) shows a High and Open
-  `GHSA-69ch-w2m2-3vjp` observation for `golang.org/x/text v0.3.5`, CycloneDX
-  parser, Grype 0.122.1, CVSS 7.5 and the component links.
+![Grype findings in SecObserve](screenshots/SecObserve_imported_reports.png)
+
+The Grype view shows High observations for `FileBox-vuln`, such as
+`golang.org/x/text:v0.3.5` and BusyBox packages.
+
+![Trivy findings in SecObserve](screenshots/SecObserve_trivy_reports.png)
+
+The Trivy view shows High observations with scanner `trivy`.
+
+![Grype and Trivy in one view](screenshots/SecObserve_trivy_grype.png)
+
+This view shows both scanner names in the same SecObserve list.
+
+![Open CVE detail](screenshots/SecObserve_CVE.png)
+
+The CVE detail shows a High and Open `GHSA-69ch-w2m2-3vjp` observation for
+`golang.org/x/text v0.3.5`, CycloneDX parser, Grype 0.122.1, CVSS 7.5 and the
+component links.
 
 The same advisory can appear under several packages and both image scanners.
 Grype uses GHSA or GO identifiers for some Go findings. Trivy uses CVE
@@ -251,14 +262,20 @@ with service `falco`. Falco priority `Notice` maps to SARIF level `note`, which
 SecObserve shows as Low. This mapping is adapter policy, not a CVSS score. The
 original priority stays in the evidence.
 
-[Falco observation in SecObserve](screenshots/SecObserve_falco.png) shows this event in product `FileBox-runtime` with service `falco`.
+![Falco observation in SecObserve](screenshots/SecObserve_falco.png)
+
+This screenshot shows the event in product `FileBox-runtime` with service
+`falco`.
 
 The import script turns failed Kubescape controls into SARIF and sends them to
 product `FileBox-config` with service `kubescape`. High and Critical map to
 High. Medium maps to Medium. Low maps to Low. The original control data stays
 in the evidence.
 
-[Kubescape findings in SecObserve](screenshots/SecObserve_kubescape.png) shows these findings in product `FileBox-config` with service `kubescape`.
+![Kubescape findings in SecObserve](screenshots/SecObserve_kubescape.png)
+
+This screenshot shows the findings in product `FileBox-config` with service
+`kubescape`.
 
 Syft supplies the SBOM and component data to Grype. It does not make a
 separate vulnerability alert.
