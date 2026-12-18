@@ -685,7 +685,7 @@ both versions and path checks in `demo-safe`. See
 ## Project documents
 
 - [Final report](REPORT.md)
-- [Full lab runbook](docs/DEMO.md)
+- [Full lab guide](docs/DEMO.md)
 - [Project description](docs/PROJECT.md)
 - [Test guide](tests/README.md)
 

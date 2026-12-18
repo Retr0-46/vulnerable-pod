@@ -1,6 +1,6 @@
 # FileBox security lab full run
 
-This runbook rebuilds the lab and runs the full cycle: build, deploy, scan,
+This guide rebuilds the lab and runs the full cycle: build, deploy, scan,
 trigger a runtime event and import the reports into SecObserve. Run the
 commands in **Ubuntu on WSL2**. Docker Desktop must be running.
 
