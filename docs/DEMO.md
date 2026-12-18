@@ -108,7 +108,7 @@ cat k8s/safe-deployment.yaml
 
 Проверьте сохранённые файлы. Если копирование завершилось ошибкой, разберитесь
 с ней до удаления кластера. Ранее сохранённый исходный результат Kubescape:
-[`reports/static-LkOepYGv/kubescape-nsa.txt`](reports/static-LkOepYGv/kubescape-nsa.txt).
+[`reports/static-LkOepYGv/kubescape-nsa.txt`](../reports/static-LkOepYGv/kubescape-nsa.txt).
 В нём у обоих Deployment отсутствовали лимиты CPU и памяти.
 
 ## 2. Пересоздать кластер
@@ -462,7 +462,7 @@ python3 scripts/scan_secobserve.py --upload \
 
 Используйте один из двух вариантов запуска. Во втором терминале токен будет
 запрошен скрыто, если `SO_API_TOKEN` там не задан. Скрипт напечатает отдельный каталог
-`reports/secobserve-...` и ответы API. При ошибке отправки используйте
+отчётов и ответы API. При ошибке отправки используйте
 `--upload-only` с путём к завершённому запуску, как описано в README.
 
 В интерфейсе сравните компоненты и observations продуктов, откройте находку
@@ -541,7 +541,7 @@ kubectl --context kind-security-lab -n falco \
   logs daemonset/falco -c falco --tail=50
 ```
 
-Справка: [результаты и ограничения проекта](README.md),
+Справка: [результаты и ограничения проекта](../README.md),
 [kind](https://kind.sigs.k8s.io/docs/user/quick-start/),
 [ресурсы Kubernetes](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/),
 [Falco Helm](https://falco.org/docs/setup/kubernetes/),

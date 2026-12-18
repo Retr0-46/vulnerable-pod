@@ -29,7 +29,7 @@ The tools had the following roles:
 | Trivy CLI | Direct image vulnerability scan | Docker container, using the Docker socket |
 | SecObserve | Vulnerability-management aggregation and triage | Docker Compose |
 
-The saved tool versions were Kubescape 4.0.21, Syft 1.57.2, Grype 0.122.1, and Trivy 0.77.0. The final scripted run used the local image digests recorded in [`scan-complete.json`](reports/secobserve-20261217T184415Z-wls5jm6i/scan-complete.json): `filebox:vuln` was `sha256:afe8f0c8f995c2666c2c92b8beaffc15883405e0ba9c42393a5ecbb9753393ac`, and `filebox:safe` was `sha256:8cf902304646505d900113e689be4f68beb8b5d63cd00eadd1da41b0088cc543`.
+The saved tool versions were Kubescape 4.0.21, Syft 1.57.2, Grype 0.122.1, and Trivy 0.77.0. The final scripted run used the local image digests `sha256:afe8f0c8f995c2666c2c92b8beaffc15883405e0ba9c42393a5ecbb9753393ac` for `filebox:vuln` and `sha256:8cf902304646505d900113e689be4f68beb8b5d63cd00eadd1da41b0088cc543` for `filebox:safe`.
 
 Evidence of the environment preparation is shown in:
 
@@ -39,7 +39,7 @@ Evidence of the environment preparation is shown in:
 - [Falco deployment](screenshots/falco.png).
 
 The application is intentionally kept in a small cluster so that every generated report can be traced to one of the two FileBox deployments.
-The full reproducible command sequence used for the demonstration is documented in [`for_demo.md`](for_demo.md).
+The full reproducible command sequence used for the demonstration is documented in [`docs/DEMO.md`](docs/DEMO.md).
 
 ## II. Choosing or writing a vulnerable application
 
@@ -60,11 +60,11 @@ The application image configuration can be reviewed in [`demo-vuln/Dockerfile`](
 
 Syft first creates a component inventory. Grype consumes the Syft JSON SBOM and emits both JSON and CycloneDX vulnerability reports. The final automated run produced the following comparison:
 
-| Scan | `filebox:vuln` | `filebox:safe` | Evidence |
-| --- | ---: | ---: | --- |
-| Syft artifacts | 19 | 2 | [`syft-vuln.json`](reports/secobserve-20261217T184415Z-wls5jm6i/syft-vuln.json), [`syft-safe.json`](reports/secobserve-20261217T184415Z-wls5jm6i/syft-safe.json) |
-| Grype matches | 10 High | 0 | [`grype-vuln.json`](reports/secobserve-20261217T184415Z-wls5jm6i/grype-vuln.json), [`grype-safe.json`](reports/secobserve-20261217T184415Z-wls5jm6i/grype-safe.json) |
-| Direct Trivy vulnerabilities | 5 | 0 | [`trivy-vuln.cdx.json`](reports/secobserve-20261217T184415Z-wls5jm6i/trivy-vuln.cdx.json), [`trivy-safe.cdx.json`](reports/secobserve-20261217T184415Z-wls5jm6i/trivy-safe.cdx.json) |
+| Scan | `filebox:vuln` | `filebox:safe` |
+| --- | ---: | ---: |
+| Syft artifacts | 19 | 2 |
+| Grype matches | 10 High | 0 |
+| Direct Trivy vulnerabilities | 5 | 0 |
 
 The older static run retained in [`reports/static-LkOepYGv/`](reports/static-LkOepYGv/) is also included as a reproducible baseline. Counts can differ between runs because the scanners use different vulnerability databases, scan scopes, and image digests. The report therefore treats the final run directory as the primary evidence set.
 
@@ -108,14 +108,14 @@ cd /mnt/c/Users/Retr046/Desktop/NCS/project
 python3 scripts/scan_secobserve.py --upload
 ```
 
-The script asks for the SecObserve API token without displaying it. It stores every input report and API response in a timestamped `reports/secobserve-*` directory. A completed run is listed by [`scan-complete.json`](reports/secobserve-20261217T184415Z-wls5jm6i/scan-complete.json). An existing run can be re-uploaded without scanning again with:
+The script asks for the SecObserve API token without displaying it. It stores every input report and API response in a timestamped run directory. A completed run is marked by a completion manifest. An existing run can be re-uploaded without scanning again with:
 
 ```bash
 python3 scripts/scan_secobserve.py \
-  --upload-only reports/secobserve-20261217T184415Z-wls5jm6i
+  --upload-only <completed-run-directory>
 ```
 
-The final upload responses are preserved in [`reports/secobserve-20261217T181751Z-li3veysj/`](reports/secobserve-20261217T181751Z-li3veysj/). They show 10 Grype observations updated, 7 Trivy observations updated, and one new Falco observation. The Falco conversion is a compatibility adapter because SecObserve accepts SARIF for this import path; the original Falco priority and complete event are retained in the SARIF properties and message.
+The final upload responses showed 10 Grype observations updated, 7 Trivy observations updated, and one new Falco observation. The Falco conversion is a compatibility adapter because SecObserve accepts SARIF for this import path; the original Falco priority and complete event are retained in the SARIF properties and message.
 
 The script is covered by 14 automated tests, including local API import tests and SARIF schema validation. Syft is an SBOM generator, so it supplies component data to Grype rather than producing a separate vulnerability alert. Kubescape remains a separate Kubernetes configuration report in this project.
 
@@ -128,7 +128,7 @@ SecObserve contains observations from the Grype, Trivy, and Falco import paths. 
 - [Combined Grype and Trivy view](screenshots/SecObserve_trivy_grype.png) shows both scanner names in the same SecObserve observation list.
 - [Expanded CVE detail](screenshots/SecObserve_CVE.png) shows a High/Open `GHSA-69ch-w2m2-3vjp` observation for `golang.org/x/text v0.3.5`, the CycloneDX parser, Grype 0.122.1, CVSS 7.5, and the component references.
 
-The Falco observation was imported as product `FileBox-runtime` and service `falco`. Its source evidence is [`falco-source.jsonl`](reports/secobserve-20261217T181751Z-li3veysj/falco-source.jsonl), its converted SARIF is [`falco-aefc706de51d35d80c1f8f152cf7df19a7b2898e201f7c069cd9cdefd0f0aceb.sarif`](reports/secobserve-20261217T184415Z-wls5jm6i/falco-events/falco-aefc706de51d35d80c1f8f152cf7df19a7b2898e201f7c069cd9cdefd0f0aceb.sarif), and the SecObserve API response is [`import-falco-aefc706de51d35d80c1f8f152cf7df19a7b2898e201f7c069cd9cdefd0f0aceb.json`](reports/secobserve-20261217T181751Z-li3veysj/import-falco-aefc706de51d35d80c1f8f152cf7df19a7b2898e201f7c069cd9cdefd0f0aceb.json).
+The Falco observation was imported as product `FileBox-runtime` and service `falco`. The original event is preserved in [`falco-alerts.jsonl`](reports/falco-1nAgR5at/falco-alerts.jsonl); the imported SARIF and the SecObserve API response were produced during the final upload run.
 
 Falco `Notice` is mapped to SARIF `note`, which SecObserve displays as Low according to the generic SARIF severity mapping. This is an import policy and is not a CVSS score. The original Falco priority remains in the observation evidence.
 
