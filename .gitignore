@@ -1,6 +1,63 @@
-# Local credentials and generated scan runs; committed reference reports remain visible.
+# OS and editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.obsidian/
+*.swp
+
+# Secrets
 .env
 .env.*
+!.env.example
+
+# Python
 __pycache__/
-/reports/secobserve-*/
-REPORT_PLAN.md
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Go
+*.test
+*.out
+/bin/
+/dist/
+
+# Local generated output
+reports/secobserve-*/
+reports/video-*/
+tmp/
+temp/
+*.log
+!reports/**/*.log
+
+# Internal team documentation
+docs/internal/
+
+# AI tooling (local only)
+.agents/
+.codex/
+.claude/
+.opencode/
+.cursor/
+.cursorignore
+.cursorrules
+.windsurf/
+.continue/
+.aider*
+.gemini/
+.copilot/
+.grok/
+.ai/
+.roo/
+.roomodes
+.mcp.json
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.github/copilot-instructions.md
+.playwright-cli/

@@ -1,6 +1,7 @@
 import http.client
 import io
 import json
+import os
 import time
 import unittest
 import uuid
@@ -59,6 +60,8 @@ def download_path(name):
     return "/download?" + urlencode({"file": name})
 
 
+@unittest.skipUnless(os.environ.get("FILEBOX_HTTP_TESTS") == "1",
+                     "HTTP tests need the compose network; use tests/run.sh")
 class FileBoxTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
