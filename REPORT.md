@@ -41,19 +41,19 @@ This section shows the lab setup. We made the kind cluster first. Then we deploy
 
 ![kind cluster creation](screenshots/create_kb_cluster.png)
 
-*Figure 1. The `security-lab` cluster is ready.*
+*Figure 1. The security-lab kind cluster is ready after creation.*
 
 ![FileBox Pods and resource settings](screenshots/created_filebox_pods.png)
 
-*Figure 2. CPU and memory settings for the two FileBox Deployments.*
+*Figure 2. Resource settings of the two FileBox Deployments in the security-lab namespace.*
 
 ![FileBox and Trivy Operator Pods](screenshots/trivy_vuln_safe_pods.png)
 
-*Figure 3. The FileBox and Trivy Operator Pods are running.*
+*Figure 3. The FileBox Pods and the Trivy Operator Pod are running in the cluster.*
 
 ![Falco install](screenshots/falco.png)
 
-*Figure 4. The Falco Pod is ready.*
+*Figure 4. The Falco Pod is installed and ready in the falco namespace.*
 
 The cluster is ready. Section II explains the two FileBox versions and their fixes.
 
@@ -161,31 +161,31 @@ The screenshots show the first import. The direct Trivy check in Section III is 
 
 ![Grype findings in SecObserve](screenshots/SecObserve_imported_reports.png)
 
-*Figure 5. Grype findings for `FileBox-vuln` in SecObserve.*
+*Figure 5. Grype findings for the FileBox-vuln product in SecObserve. All rows are High and Open.*
 
 ![Trivy findings in SecObserve](screenshots/SecObserve_trivy_reports.png)
 
-*Figure 6. Trivy findings for `FileBox-vuln` in SecObserve.*
+*Figure 6. Trivy findings for the FileBox-vuln product in SecObserve. The scanner column shows trivy.*
 
 ![Grype and Trivy in one view](screenshots/SecObserve_trivy_grype.png)
 
-*Figure 7. Grype and Trivy findings in one list.*
+*Figure 7. One SecObserve list shows findings from both Grype and Trivy for FileBox-vuln.*
 
 ![Open CVE detail](screenshots/SecObserve_CVE.png)
 
-*Figure 8. One Grype finding in SecObserve.*
+*Figure 8. Detail of one High Grype finding in SecObserve. The CVSS score is 7.5.*
 
 Kubescape checks Deployment settings. The import script turns failed Kubescape controls into SARIF and sends them to the `FileBox-config` product with service `kubescape`. We map High and Critical to High. Medium stays Medium. Low stays Low. The original control data stays in the evidence. Figure 9 shows the first Kubescape scan. It has rows for both Deployments. The retest in Section III shows `demo-safe` passes C-0270 and C-0271.
 
 ![Kubescape findings in SecObserve](screenshots/SecObserve_kubescape.png)
 
-*Figure 9. Kubescape findings for `FileBox-config` in SecObserve.*
+*Figure 9. Kubescape findings for the FileBox-config product in SecObserve. The list shows failed controls from the first scan.*
 
 Falco is the runtime tool. The same saved event from Section III now appears in SecObserve. The import script sends it to the `FileBox-runtime` product with service `falco`. Falco priority `Notice` maps to SARIF level `note`. SecObserve shows this level as Low. Our script makes this mapping. It is not a CVSS score. The original priority stays in the evidence.
 
 ![Falco observation in SecObserve](screenshots/SecObserve_falco.png)
 
-*Figure 10. The Falco event for `FileBox-runtime` in SecObserve.*
+*Figure 10. The Falco event in SecObserve for the FileBox-runtime product. The event is Terminal shell in container.*
 
 Syft supplies the SBOM and package data to Grype. It does not make a separate vulnerability alert.
 
