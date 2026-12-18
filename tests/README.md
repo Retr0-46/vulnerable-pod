@@ -1,59 +1,67 @@
-# Автоматические тесты FileBox
+# FileBox automated tests
 
-Набор проверяет общий HTTP API `demo-safe` и `demo-vuln`, а также обработку путей и входных данных в `demo-safe`.
+The tests check the shared HTTP API of `demo-safe` and `demo-vuln`. They also
+check path and input handling in `demo-safe`.
 
-## Запуск
+## Run the full suite
 
-Нужен запущенный Docker с Compose. Выполните команду из корня репозитория.
+You need Docker with Compose. Run this command in the repository root:
 
 ```sh
 ./tests/run.sh
 ```
 
-Скрипт сначала запускает Go-тест в контейнере без сети. Затем он собирает обе версии из текущих исходников и запускает HTTP-тесты во внутренней сети Docker без публикации портов. При выходе скрипт удаляет контейнеры, сеть, временные тома и образы приложений, собранные для этого запуска.
+The script first runs the Go test in a container with no network. Then it
+builds both app versions from the current source. It runs the HTTP tests in
+the inner Docker network with no open host ports. On exit, the script removes
+the containers, network, temporary volumes and app images built for the run.
 
-При успешном запуске Go выведет `PASS` для `TestSafePathContainment` и трёх подслучаев, а `unittest` выведет `Ran 10 tests` и `OK`. Если проверка не проходит, скрипт завершается с ненулевым кодом.
+When the run passes, Go prints `PASS` for `TestSafePathContainment` and its
+three subtests. `unittest` prints `Ran 10 tests` and `OK`. If a check fails,
+the script exits with a non-zero code.
 
-## HTTP-проверки
+## HTTP checks
 
-| Версии | Что проверяется |
+| Versions | What is checked |
 | --- | --- |
-| `demo-safe`, `demo-vuln` | `/healthz`, `/version`, загрузка файла, наличие в `/files`, совпадение скачанного содержимого, `404` для отсутствующего файла и распаковка обычного ZIP |
-| `demo-safe` | `405` и заголовок `Allow` для неподдерживаемых методов, `400` для отсутствующего поля `file`, недопустимого имени или невалидного ZIP, `413` для файла больше 50 МиБ и `409` при повторной распаковке в тот же каталог |
-| `demo-safe` | Полное скачивание файла при одиночном `Range`, заголовки `Content-Disposition` и `X-Content-Type-Options` |
+| `demo-safe`, `demo-vuln` | `/healthz`, `/version`, file upload, file list in `/files`, same downloaded content, `404` for a missing file and normal ZIP extract |
+| `demo-safe` | `405` and `Allow` header for unsupported methods, `400` for a missing `file` field, a bad name or a bad ZIP, `413` for a file over 50 MiB, and `409` for a second extract into the same folder |
+| `demo-safe` | Full file download for one `Range` request, and `Content-Disposition` and `X-Content-Type-Options` headers |
 
-Тесты на Python используют стандартную библиотеку. [Код HTTP-проверок](test_filebox.py)
+The Python tests use only the standard library. [HTTP test code](test_filebox.py)
 
-HTTP-тесты требуют сеть Compose и включаются переменной `FILEBOX_HTTP_TESTS=1`.
-`./tests/run.sh` выставляет её автоматически. При обычном `unittest discover`
-эти тесты пропускаются, поэтому команда не падает без запущенных сервисов.
+The HTTP tests need the Compose network. They run only when
+`FILEBOX_HTTP_TESTS=1`. `./tests/run.sh` sets this value for you. A plain
+`unittest discover` skips these tests, so the command does not fail when the
+services are not running.
 
-## Защита от path traversal
+## Path traversal checks
 
-`TestSafePathContainment` вызывает функции проверки путей из `demo-safe` напрямую. Каждый подслучай проверяет допустимый вход и путь к соседнему каталогу.
+`TestSafePathContainment` calls the path check functions in `demo-safe`
+directly. Each subtest checks a good input and a path to a neighbor folder.
 
-| Функция | Что проверяется |
+| Function | What is checked |
 | --- | --- |
-| `safeFileName` | Проверка имени файла при загрузке и скачивании |
-| `safeChildPath` | Проверка, что итоговый путь остаётся внутри каталога хранения |
-| `safeArchivePath` | Проверка пути записи ZIP с поддержкой обычных вложенных каталогов |
+| `safeFileName` | File name check for upload and download |
+| `safeChildPath` | Check that the final path stays in the storage folder |
+| `safeArchivePath` | ZIP output path check with normal nested folders |
 
-Go-тест использует временный каталог. [Код проверки путей](path_containment_test.go)
+The Go test uses a temp folder. [Path check code](path_containment_test.go)
 
-## Импорт в SecObserve
+## SecObserve import tests
 
-Отдельные проверки скрипта импорта запускаются в WSL из корня репозитория:
+Run the separate import script tests from the repository root:
 
 ```bash
 python3 tests/test_scan_secobserve.py -v
 ```
 
-Нужен только Python 3. Тесты поднимают временный HTTP-сервер на loopback и
-проверяют multipart-загрузку SBOM/Grype/Trivy и событий в отдельный продукт Falco,
-авторизацию, постоянные имена файлов, сохранение исходного Falco JSON и
-приоритетов, различение событий и объединение точных повторов в одном JSONL.
-Также проверяются одинаковые ID образов у Syft/Trivy, импорт пустого списка CVE,
-остановка при ошибках HTTP, перенаправлении, незавершённом сканировании,
-пропавшем файле из манифеста, повреждённом отчёте или ошибке сканера.
-Реальный SecObserve и Docker не используются. Ожидается `Ran 14 tests`
-и `OK`. [Код проверок](test_scan_secobserve.py)
+You only need Python 3. The tests start a temp HTTP server on loopback. They
+check multipart upload of SBOM, Grype, Trivy, Kubescape and Falco data to
+separate products. They also check auth, stable file names, the saved Falco
+JSON and priorities, event IDs, and the merge of exact repeats in one JSONL.
+Other checks cover equal image IDs for Syft and Trivy, an empty CVE list,
+stops on HTTP errors, redirects, an incomplete scan, a missing manifest file,
+a broken report and a scanner error. The tests do not use a real SecObserve
+or Docker. You should see `Ran 17 tests` and `OK`.
+[Test code](test_scan_secobserve.py)
