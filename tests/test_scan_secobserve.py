@@ -20,6 +20,7 @@ SPEC = importlib.util.spec_from_file_location("scan_secobserve", SCRIPT)
 scanner = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(scanner)
 FALCO_EXPORT = SCRIPT.parents[1] / "reports" / "falco-1nAgR5at" / "falco-alerts.jsonl"
+KUBESCAPE_EXPORT = SCRIPT.parents[1] / "reports" / "static-LkOepYGv" / "kubescape-nsa.json"
 
 
 class UploadTest(unittest.TestCase):
@@ -109,6 +110,24 @@ class UploadTest(unittest.TestCase):
         self.assertEqual(run["results"][0]["properties"]["falco_event"], event)
         self.assertEqual(run["results"][0]["level"], "note")
         self.assertEqual(len(list(self.directory.glob("import-*.json"))), 7)
+
+    def test_kubescape_upload_to_config_product(self):
+        scanner.prepare_kubescape(self.directory, KUBESCAPE_EXPORT)
+        result = self.invoke("--upload-only", str(self.directory))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self.requests), 5)
+        path, _, parts = self.requests[-1]
+        self.assertEqual(path, "/api/import/file_upload_observations_by_name/")
+        self.assertEqual(parts["product_name"].get_content().strip(), "FileBox-config")
+        self.assertEqual(parts["service"].get_content().strip(), "kubescape")
+        self.assertEqual(parts["file"].get_filename(), "kubescape.sarif")
+        report = json.loads(parts["file"].get_payload(decode=True))
+        run = report["runs"][0]
+        self.assertEqual(run["tool"]["driver"]["name"], "Kubescape config adapter")
+        rule_ids = {item["ruleId"] for item in run["results"]}
+        self.assertIn("KS-C-0270", rule_ids)
+        self.assertIn("KS-C-0271", rule_ids)
+        self.assertTrue((self.directory / "import-kubescape.json").is_file())
 
     def test_falco_event_files_keep_history_and_collapse_identical_events(self):
         first = json.loads(FALCO_EXPORT.read_text(encoding="utf-8"))
@@ -218,6 +237,23 @@ class ScanTest(unittest.TestCase):
                         scanner.prepare_falco(directory, source)
             self.assertFalse((directory / "falco-events").exists())
 
+    def test_kubescape_sarif_maps_failed_controls(self):
+        report = scanner.read_json(KUBESCAPE_EXPORT)
+        sarif = scanner.kubescape_sarif(report)
+        results = sarif["runs"][0]["results"]
+        by_id = {item["ruleId"]: item for item in results}
+        self.assertEqual(by_id["KS-C-0270"]["level"], "error")
+        self.assertEqual(by_id["KS-C-0271"]["level"], "error")
+        self.assertTrue(any("demo-vuln" in item["message"]["text"] for item in results))
+        self.assertTrue(any("demo-safe" in item["message"]["text"] for item in results))
+
+    def test_prepare_kubescape_writes_valid_sarif(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            files = scanner.prepare_kubescape(directory, KUBESCAPE_EXPORT)
+            self.assertEqual(files, ["kubescape.sarif"])
+            scanner.validate_sarif(directory / "kubescape.sarif")
+
     def test_falco_priority_mapping(self):
         event = json.loads(FALCO_EXPORT.read_text(encoding="utf-8"))
         for priority, level in scanner.FALCO_LEVELS.items():
@@ -254,10 +290,11 @@ class ScanTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp, patch.object(scanner, "PROJECT", Path(temp)), \
                 patch.object(scanner.shutil, "which", return_value="stub"), patch.object(scanner, "run", side_effect=fake_run):
-            directory = scanner.scan(falco_report=FALCO_EXPORT)
+            directory = scanner.scan(falco_report=FALCO_EXPORT, kubescape_report=KUBESCAPE_EXPORT)
             marker = scanner.read_json(directory / "scan-complete.json")
             self.assertEqual(marker["images"], ids)
-            self.assertEqual(len(marker["files"]), 7)
+            self.assertEqual(len(marker["files"]), 8)
+            self.assertIn("kubescape.sarif", marker["files"])
             scanner.validate_reports(directory)
         syft = [command for command in commands if command[0] == "syft" and "--source-name" in command]
         trivy = [command for command in commands if "--image-src" in command]
