@@ -3,6 +3,7 @@ kind: NetworkPolicy
 metadata:
   name: filebox
   namespace: security-lab
+# The effect depends on the cluster network plugin. This object alone does not prove that traffic is filtered.
 spec:
   podSelector:
     matchLabels:

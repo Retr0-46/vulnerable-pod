@@ -1,8 +1,10 @@
 targetNamespaces: security-lab
 
+# The rootfs scan reads files in the scan Job, so it needs read access.
 trivy:
   command: rootfs
 
+# rootfs scan Jobs run as root and need a writable folder for TMPDIR.
 trivyOperator:
   scanJobPodTemplateContainerSecurityContext:
     runAsUser: 0

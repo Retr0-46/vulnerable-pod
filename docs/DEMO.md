@@ -200,7 +200,7 @@ Save the full reports. ReplicaSet names change after a rebuild. These commands g
 
 In `less`: use `/golang.org/x/text` to search, `n` for the next match and `q` to quit. Show the component, installed version, CVE, severity and fixed version. The scan Jobs are deleted when they finish. It is normal that they are gone after the check.
 
-Counts depend on the database. In the first saved run, Operator showed 2 HIGH and 10 UNKNOWN for vuln. It showed 0 HIGH and 8 UNKNOWN for safe. The `rootfs` mode also sees the scanner binary. The common UNKNOWN findings are explained in the README. Use the result from the current run. Do not treat UNKNOWN as low risk.
+Counts depend on the database. In the first saved run, Operator showed 2 HIGH and 10 UNKNOWN for vuln. It showed 0 HIGH and 8 UNKNOWN for safe. The `rootfs` mode also sees the scanner binary. The common UNKNOWN findings are explained in the [final report](../REPORT.md). Use the result from the current run. Do not treat UNKNOWN as low risk.
 
 ## 5. Install Falco again
 
@@ -455,4 +455,4 @@ kubectl --context kind-security-lab -n falco \
   logs daemonset/falco -c falco --tail=50
 ```
 
-More help: [project results and limits](../README.md), [kind](https://kind.sigs.k8s.io/docs/user/quick-start/), [Kubernetes resources](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/), [Falco Helm](https://falco.org/docs/setup/kubernetes/), [Trivy report formats](https://trivy.dev/docs/latest/configuration/reporting/).
+More help: [project results and limits](../REPORT.md), [kind](https://kind.sigs.k8s.io/docs/user/quick-start/), [Kubernetes resources](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/), [Falco Helm](https://falco.org/docs/setup/kubernetes/), [Trivy report formats](https://trivy.dev/docs/latest/configuration/reporting/).
