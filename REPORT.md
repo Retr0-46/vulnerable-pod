@@ -104,7 +104,7 @@ The automation is implemented in [`scripts/scan_secobserve.py`](scripts/scan_sec
 The command used for a new scan and upload is:
 
 ```bash
-cd /mnt/c/Users/Retr046/Desktop/NCS/project
+cd "$(git rev-parse --show-toplevel)"
 python3 scripts/scan_secobserve.py --upload
 ```
 
