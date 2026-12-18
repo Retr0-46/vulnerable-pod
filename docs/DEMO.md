@@ -19,7 +19,7 @@ Compose; пересоздание kind его не удаляет.
 не переносятся. Этот блок создаёт новый каталог для продолжения:
 
 ```bash
-cd /mnt/c/Users/Retr046/Desktop/NCS/project
+cd "$(git rev-parse --show-toplevel)"
 mkdir -p reports
 demo_dir=$(mktemp -d "$PWD/reports/video-XXXXXXXX")
 printf 'Отчёты текущего терминала: %s\n' "$demo_dir"
@@ -36,7 +36,7 @@ printf 'Отчёты текущего терминала: %s\n' "$demo_dir"
 `grype` и `python3`.
 
 ```bash
-cd /mnt/c/Users/Retr046/Desktop/NCS/project
+cd "$(git rev-parse --show-toplevel)"
 
 docker version --format '{{.Server.Version}}'
 kind version
@@ -377,7 +377,7 @@ trivy_demo config --quiet ./k8s
 В терминале 4 начните запись **до запуска оболочки**:
 
 ```bash
-cd /mnt/c/Users/Retr046/Desktop/NCS/project
+cd "$(git rev-parse --show-toplevel)"
 mkdir -p reports
 falco_dir=$(mktemp -d "$PWD/reports/falco-XXXXXXXX")
 printf 'Логи Falco: %s\n' "$falco_dir"

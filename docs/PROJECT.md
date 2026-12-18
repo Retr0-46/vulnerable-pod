@@ -1,4 +1,4 @@
-## Tilte
+## Title
 Runtime Container Vulnerability Scanning: From Static Image Checks to Continuous SOC-Ready Detection with Open-Source Tools
 
 ## Project task

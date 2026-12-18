@@ -173,7 +173,7 @@ kubectl get nodes
 Из корня проекта соберите образы, загрузите их в узлы kind и примените манифесты:
 
 ```bash
-cd /mnt/c/Users/Retr046/Desktop/NCS/project
+cd "$(git rev-parse --show-toplevel)"
 docker build -t filebox:vuln ./demo-vuln
 docker build -t filebox:safe ./demo-safe
 kind load docker-image filebox:vuln filebox:safe --name security-lab
@@ -342,7 +342,7 @@ rollout и готовности всех контейнеров Pod. JSON-выв
 Начните запись до вызова тестового события:
 
 ```bash
-cd /mnt/c/Users/Retr046/Desktop/NCS/project
+cd "$(git rev-parse --show-toplevel)"
 mkdir -p reports
 falco_dir=$(mktemp -d "$PWD/reports/falco-XXXXXXXX")
 printf 'Папка записи: %s\n' "$falco_dir"
@@ -400,7 +400,7 @@ explorer.exe "$(wslpath -w "$falco_dir")"
 
 `falco.log` содержит весь записанный вывод, а `falco-alerts.jsonl` — отобранные
 JSON-алерты, по одному на строку. В Проводнике откроется папка записи внутри
-`C:\Users\Retr046\Desktop\NCS\project\reports`.
+the `reports` folder in the project.
 
 ### Зафиксированный результат
 
@@ -582,7 +582,7 @@ Docker socket и кеш `filebox-trivy-cache`. Первый запуск ска�
 Создать отчёты и сразу загрузить их в SecObserve:
 
 ```bash
-cd /mnt/c/Users/Retr046/Desktop/NCS/project
+cd "$(git rev-parse --show-toplevel)"
 python3 scripts/scan_secobserve.py --upload
 ```
 
