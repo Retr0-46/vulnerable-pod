@@ -41,12 +41,12 @@ with `16ca8409` for `filebox:vuln` and `13f0ded9` for `filebox:safe`.
 
 ### Team roles
 
-| Member | Main role | Duties |
+| Name | Main role | Duties |
 | --- | --- | --- |
-| Member 1 | Cluster and tool setup | Set up WSL2 and Docker. Make the kind cluster. Apply the Kubernetes manifests. Install Trivy Operator and Falco with Helm. Check that the Pods and namespaces are ready. |
-| Member 2 | App and fixes | Write the two FileBox versions. Add the path checks, input limits and server timeouts to the safe version. Set the safe CPU and memory requests and limits. Write the Dockerfiles and app tests. |
-| Member 3 | Scanners and automation | Run Kubescape, Syft, Grype and direct Trivy scans. Save the reports. Write the upload script. Convert Falco and Kubescape data to SARIF. Add the script tests. |
-| Member 4 | SecObserve, report and demo | Set up SecObserve, products and API tokens. Import the reports and check the findings. Take the screenshots. Write the final report. Record the demo video and collect the links. |
+| Mark Borodin | Application and scan data | Developed FileBox and collected scan reports and runtime logs. |
+| Ruslan Ustinov | Trivy analysis | Analyzed the Trivy findings and their relevance to FileBox. |
+| Arthur Aipov | Images, manifests and tests | Wrote the Dockerfiles, Kubernetes manifests and regression tests. |
+| Andrei Rastopshin | SecObserve, report and demo | Set up SecObserve, products and API tokens. Imported the reports, checked the findings and took the screenshots. Wrote the final report and recorded the demo video. |
 
 ### Setup evidence
 
